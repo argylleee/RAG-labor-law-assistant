@@ -3,6 +3,8 @@ import json
 import httpx
 import pytest
 
+from laborlaw.llm import Reply
+
 
 class FakeGroq:
     """Stands in for Groq's HTTP API. Set the attributes, then pass `http_client` to `LLM`."""
@@ -50,3 +52,20 @@ def fake_groq():
     fake = FakeGroq()
     yield fake
     fake.http_client.close()
+
+
+class SpyLLM:
+    """Stands in for `LLM`. Records the call and returns `value` in a `Reply`."""
+
+    def __init__(self):
+        self.value = None  # set by the test, any schema
+        self.prompt = self.model = self.max_output_tokens = None
+
+    def complete(self, *, model, prompt, schema, max_output_tokens) -> Reply:
+        self.model, self.prompt, self.max_output_tokens = model, prompt, max_output_tokens
+        return Reply(self.value, 0, 0, cached=False)
+
+
+@pytest.fixture
+def spy_llm():
+    return SpyLLM()
