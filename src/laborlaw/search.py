@@ -5,6 +5,7 @@ import math
 import re
 import shutil
 import sqlite3
+from collections.abc import Iterable
 from contextlib import closing
 from dataclasses import asdict, dataclass
 from datetime import date
@@ -42,33 +43,83 @@ def estimate_tokens(text: str) -> int:
     return math.ceil(len(text) / 3.5)
 
 
+# A paragraph that opens like this only limits the one before it. "Unless", "Subject to" and
+# "Notwithstanding" open full rules in this corpus.
+DEPENDENT = re.compile(
+    r'[ "“(\[]*(?:Provided|Except|The foregoing|[^.,;:]{0,40}?\bthe preceding paragraph)\b',
+    re.IGNORECASE,
+)
+MARKER = re.compile(r'[ "“\[]*(?:(?P<letter>\(?[a-z]{1,2}\))|(?P<number>\(?\d+[.)]))')
+GAP = "[...]"
+
+
 def _units(text: str) -> list[str]:
-    """Paragraphs, with each proviso or exception kept together with the rule before it."""
+    """Paragraphs, with each dependent one kept together with the rule before it."""
     units: list[str] = []
     for paragraph in filter(str.strip, text.split("\n")):
-        if units and paragraph.lstrip(' "“(').startswith(("Provided", "Except")):
+        if units and DEPENDENT.match(paragraph):
             units[-1] += "\n" + paragraph
         else:
             units.append(paragraph)
     return units
 
 
-def _chunks(provision: Provision) -> list[list[str]]:
-    """Units grouped up to CHUNK_TOKENS with the title. A longer unit is a chunk of its own."""
-    chunks: list[list[str]] = []
-    for unit in _units(provision.text):
-        if (
-            chunks
-            and estimate_tokens("\n".join([provision.title, *chunks[-1], unit])) <= CHUNK_TOKENS
-        ):
-            chunks[-1].append(unit)
-        else:
-            chunks.append([unit])
+def _lead_ins(units: list[str]) -> list[int | None]:
+    """For each unit, the position of the sentence that opens its list, if it is in one."""
+    matches = [MARKER.match(unit) for unit in units]
+    kinds = [match.lastgroup if match else None for match in matches]
+    opened: dict[str | None, int] = {}  # kind of the first item to the nearest lead-in
+    lead_ins = []
+    for i, unit in enumerate(units):
+        lead_ins.append(opened.get(kinds[i]))
+        if unit.rstrip().endswith(":") and i + 1 < len(units):
+            opened[kinds[i + 1]] = i
+    return lead_ins
+
+
+def _with_lead_ins(units: list[str], positions: Iterable[int]) -> set[int]:
+    lead_ins = _lead_ins(units)
+    found: set[int] = set()
+    for position in positions:
+        while position is not None and position not in found:
+            found.add(position)
+            position = lead_ins[position]
+    return found
+
+
+def _render(units: list[str], positions: set[int]) -> str:
+    """The units at these positions, with a mark wherever text is left out."""
+    lines, last = [], -1
+    for i in sorted(positions):
+        if i != last + 1:
+            lines.append(GAP)
+        lines.append(units[i])
+        last = i
+    if last != len(units) - 1:
+        lines.append(GAP)
+    return "\n".join(lines)
+
+
+def _chunks(provision: Provision) -> list[range]:
+    """Runs of units up to CHUNK_TOKENS with the title. A longer unit is a chunk of its own."""
+    units = _units(provision.text)
+    chunks: list[range] = []
+    for i in range(len(units)):
+        if chunks:
+            joined = "\n".join([provision.title, *units[chunks[-1].start : i + 1]])
+            if estimate_tokens(joined) <= CHUNK_TOKENS:
+                chunks[-1] = range(chunks[-1].start, i + 1)
+                continue
+        chunks.append(range(i, i + 1))
     return chunks
 
 
-def _indexed_text(provision: Provision, units: list[str]) -> str:
-    return "\n".join([provision.title, *units])
+def _indexed_texts(provision: Provision) -> list[str]:
+    units = _units(provision.text)
+    return [
+        "\n".join([provision.title, *units[chunk.start : chunk.stop]])
+        for chunk in _chunks(provision)
+    ]
 
 
 def _fts_table(db: sqlite3.Connection, texts: list[str]) -> None:
@@ -94,12 +145,13 @@ def _ranked(units: list[str], queries: list[str]) -> list[int]:
 
 
 def _cut(units: list[str], order: list[int], limit: int) -> str:
-    """The best units that fit in `limit` tokens, in their own order. Empty if none fits."""
-    chosen: list[int] = []
+    """The best units that fit in `limit` tokens with their lead-ins. Empty if none fits."""
+    chosen: set[int] = set()
     for i in order:
-        if estimate_tokens("\n".join(units[j] for j in sorted([*chosen, i]))) <= limit:
-            chosen.append(i)
-    return "\n".join(units[i] for i in sorted(chosen))
+        trial = _with_lead_ins(units, [*chosen, i])
+        if estimate_tokens(_render(units, trial)) <= limit:
+            chosen = trial
+    return _render(units, chosen) if chosen else ""
 
 
 def build_index(corpus: list[Provision], embedder: Embedder | None, out: Path) -> None:
@@ -114,7 +166,7 @@ def build_index(corpus: list[Provision], embedder: Embedder | None, out: Path) -
         # A copy of the provisions, so that the index cannot be read against another corpus.
         entries = [asdict(p) for p in corpus]
         (new / "provisions.json").write_text(json.dumps(entries, default=str), encoding="utf-8")
-        texts = [_indexed_text(p, units) for p in corpus for units in _chunks(p)]
+        texts = [text for p in corpus for text in _indexed_texts(p)]
         with closing(sqlite3.connect(new / "chunks.db")) as db, db:
             _fts_table(db, texts)
         if embedder:
@@ -134,8 +186,8 @@ class Searcher:
         self._embedder = embedder
         self._corpus = load_corpus(index_dir / "provisions.json")
         self._db_uri = (index_dir / "chunks.db").resolve().as_uri() + "?mode=ro"
-        # (position of the provision in the corpus, units), in the order of the database rows
-        self._chunks = [(i, units) for i, p in enumerate(self._corpus) for units in _chunks(p)]
+        # (position of the provision in the corpus, its units), in the order of the database rows
+        self._chunks = [(i, chunk) for i, p in enumerate(self._corpus) for chunk in _chunks(p)]
         self._by_id: dict[str, list[int]] = {}
         for i, p in enumerate(self._corpus):
             self._by_id.setdefault(p.provision_id, []).append(i)
@@ -161,6 +213,8 @@ class Searcher:
             raise ValueError("search needs vectors or keywords")
         use_vectors = options.vectors and self._embedder is not None and self._vectors is not None
         allowed = [not options.date_filter or p.in_force_on(day) for p in self._corpus]
+        # A query without a letter or a digit asks nothing, but still has a vector.
+        queries = [query for query in queries if any(c.isalnum() for c in query)]
 
         rankings: list[list[int]] = []
         if options.keywords or not use_vectors:
@@ -184,15 +238,20 @@ class Searcher:
             i = self._chunks[chunk][0]
             best[i] = max(best.get(i, 0), score)
 
+        def matched_units(i: int) -> set[int]:
+            return {u for c in matched.get(i, ()) for u in self._chunks[c][1]}
+
         def excerpt(i: int) -> str:
             text = self._corpus[i].text
             if estimate_tokens(text) <= CHUNK_TOKENS:
                 return text
+            units = _units(text)
             if i in matched:
-                return "\n".join(u for c in sorted(matched[i]) for u in self._chunks[c][1])
-            units = _units(text)  # a long reference that the search did not match
-            order = _ranked(units, queries)
-            return _cut(units, order, CHUNK_TOKENS) or units[order[0]]
+                return _render(units, _with_lead_ins(units, matched_units(i)))
+            order = _ranked(units, queries)  # a long reference that the search did not match
+            return _cut(units, order, CHUNK_TOKENS) or _render(
+                units, _with_lead_ins(units, order[:1])
+            )
 
         def referenced(hits: list[int]) -> list[int]:
             if not options.references:
@@ -208,20 +267,23 @@ class Searcher:
         for i in sorted(best, key=best.get, reverse=True):
             text = excerpt(i)
             # Up to a third of the budget is held for the references of what is chosen.
-            reserve = min(
-                token_budget // 3,
-                sum(estimate_tokens(excerpt(j)) for j in referenced([*chosen, i])),
-            )
+            # The best hit is not held back by it.
+            reserve = 0
+            if chosen:
+                refs = referenced([*chosen, i])
+                reserve = min(token_budget // 3, sum(estimate_tokens(excerpt(j)) for j in refs))
             room = token_budget - reserve - used
             if estimate_tokens(text) > room:
                 if chosen:
                     continue
-                # The best hit is cut down to fit instead of being left out.
-                units = _units(text)
-                order = _ranked(units, queries)
+                # The best hit is cut down to fit instead of being left out. What the search
+                # matched comes first, since the keyword order knows nothing of vector matches.
+                units = _units(self._corpus[i].text)
+                preferred = matched_units(i)
+                order = sorted(_ranked(units, queries), key=lambda u: u not in preferred)
                 text = _cut(units, order, room)
                 if not text:
-                    oversize = oversize or (i, units[order[0]])
+                    oversize = oversize or (i, _render(units, _with_lead_ins(units, order[:1])))
                     continue
             chosen[i] = text
             used += estimate_tokens(text)
@@ -234,7 +296,8 @@ class Searcher:
         for j in referenced(list(chosen)):
             text = excerpt(j)
             if used + estimate_tokens(text) <= token_budget:
-                hits.append(Hit(self._corpus[j], text, "reference"))
+                via = "search" if j in matched else "reference"  # skipped above for size
+                hits.append(Hit(self._corpus[j], text, via))
                 used += estimate_tokens(text)
         return hits
 

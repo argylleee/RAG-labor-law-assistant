@@ -10,7 +10,15 @@ import numpy as np
 import pytest
 
 from laborlaw.corpus import Provision, Status, load_corpus
-from laborlaw.search import Searcher, SearchOptions, build_index, estimate_tokens
+from laborlaw.search import (
+    Searcher,
+    SearchOptions,
+    _lead_ins,
+    _units,
+    _with_lead_ins,
+    build_index,
+    estimate_tokens,
+)
 from laborlaw.settings import MODEL_DIR
 
 DAY = date(2025, 1, 1)
@@ -182,20 +190,20 @@ def test_long_article_gives_the_matching_paragraphs_with_their_provisos(searcher
     (hit,) = searcher.search(["floating status"], DAY, KEYWORDS_ONLY)
     assert "exceed six months.\nProvided, That the employer reports it." in hit.excerpt
     assert hit.excerpt != hit.provision.text
-    assert set(hit.excerpt.split("\n")) <= set(hit.provision.text.split("\n"))
+    assert set(hit.excerpt.split("\n")) - {"[...]"} <= set(hit.provision.text.split("\n"))
 
 
 def test_first_hit_over_the_budget_is_cut_to_its_best_paragraphs(searcher):
     (hit,) = searcher.search(["floating status"], DAY, KEYWORDS_ONLY, token_budget=40)
     assert hit.excerpt == (
-        "The floating status of an employee shall not exceed six months.\n"
-        "Provided, That the employer reports it."
+        "[...]\nThe floating status of an employee shall not exceed six months.\n"
+        "Provided, That the employer reports it.\n[...]"
     )
 
 
 def test_oversize_paragraph_is_returned_only_when_nothing_else_fits(searcher):
     (hit,) = searcher.search(["floating status"], DAY, KEYWORDS_ONLY, token_budget=5)
-    assert hit.excerpt.startswith("The floating status")
+    assert hit.excerpt.startswith("[...]\nThe floating status")
     # "month" is also in lc-300 and lc-298, which are shorter than the paragraph in lc-301.
     hits = searcher.search(["floating status months"], DAY, KEYWORDS_ONLY, token_budget=25)
     assert hits and tokens(hits) <= 25 and "lc-301" not in ids(hits)
@@ -324,3 +332,139 @@ def test_search_with_the_real_model(corpus, tmp_path):
         ["women working at night"], DAY, SearchOptions(keywords=False, date_filter=False)
     )
     assert ids(hits)[0] == "lc-old-130"
+
+
+def build(tmp_path, provisions, embedder=None):
+    build_index(provisions, embedder, tmp_path / "index")
+    return Searcher(tmp_path / "index", embedder)
+
+
+@pytest.mark.parametrize(
+    ("article", "item", "lead_ins"),
+    [
+        ("lc-259", "(h) To pay", ["It shall be unlawful"]),
+        ("lc-224", "(b) The Commission", []),
+        ("lc-224", "(3) If accompanied", ["(a) Except as otherwise"]),
+        ("lc-225", "(2) That substantial", ["The Commission shall", "(e) To enjoin"]),
+        ("lc-250", "(m) The books", ["The following are"]),
+        ("lc-250", "(2) At such other", ["The following are", "(l) The treasurer"]),
+        ("lc-199", "One thumb", ["(b) The benefit", "Complete and permanent"]),
+    ],
+)
+def test_a_list_item_brings_its_lead_ins(real_searcher, article, item, lead_ins):
+    units = _units(real_searcher._corpus[real_searcher._by_id[article][0]].text)
+
+    def position(start):
+        (found,) = [i for i, unit in enumerate(units) if unit.startswith(start)]
+        return found
+
+    expected = {position(start) for start in [*lead_ins, item]}
+    assert _with_lead_ins(units, [position(item)]) == expected
+
+
+def test_a_prohibited_act_keeps_the_sentence_that_prohibits_it(real_searcher):
+    hits = real_searcher.search(["unfair labor practice"], DAY, KEYWORDS_ONLY)
+    (excerpt,) = [h.excerpt for h in hits if h.provision.provision_id == "lc-259"]
+    assert "(h) To pay" in excerpt
+    assert excerpt.startswith("It shall be unlawful for an employer")
+
+
+@pytest.mark.parametrize("budget", [300, 1000, 3000])
+def test_real_excerpts_have_their_lead_ins_and_fit(real_searcher, budget):
+    queries = [
+        "unfair labor practice",
+        "negotiation fees paid to the union",
+        "rights of members in a labor organization",
+        "books of accounts of the union",
+        "treasurer account vacating office",
+        "powers of the commission to enjoin",
+        "irreparable injury to property",
+        "jurisdiction of labor arbiters",
+        "loss of one thumb or index finger",
+        "strike picketing and lockout prohibited activities",
+        "just causes for dismissal by employer",
+        "death benefit for dependents",
+        "apprentice agreement",
+        "overtime night shift holiday pay",
+        "registration of a federation",
+    ]
+    for query in queries:
+        hits = real_searcher.search([query], DAY, token_budget=budget)
+        assert hits and tokens(hits) <= budget, query
+        for hit in hits:
+            units = _units(hit.provision.text)
+            lines = set(hit.excerpt.split("\n"))
+            present = [set(unit.split("\n")) <= lines for unit in units]
+            for here, lead_in in zip(present, _lead_ins(units), strict=True):
+                assert not here or lead_in is None or present[lead_in], (query, hit)
+
+
+def test_gaps_are_marked_and_a_whole_article_has_no_mark(tmp_path):
+    text = "\n".join(filler(word, 10) for word in ("alpha", "bravo", "charlie", "delta", "echo"))
+    searcher = build(tmp_path, [provision("lc-1", "Rule", text, number=1)])
+    (whole,) = searcher.search(["bravo delta"], DAY)
+    assert whole.excerpt == text
+    (cut,) = searcher.search(["bravo delta"], DAY, token_budget=40)
+    assert cut.excerpt == f"[...]\n{filler('bravo', 10)}\n[...]\n{filler('delta', 10)}\n[...]"
+
+
+def test_rules_that_depend_on_the_paragraph_before_stay_with_it():
+    glued = [
+        "Provided, That it is written.",
+        "Except in war.",
+        "The foregoing notwithstanding, the President may act.",
+        "The provisions of the preceding paragraph notwithstanding, officers are liable.",
+    ]
+    for paragraph in glued:
+        assert _units(f"A rule.\n{paragraph}") == [f"A rule.\n{paragraph}"]
+    for opening in ("Unless", "Subject to", "Nothing in this Article", "Notwithstanding any"):
+        assert len(_units(f"A rule.\n{opening} that, a full rule.")) == 2
+
+
+@pytest.mark.parametrize("options", [SearchOptions(), SearchOptions(keywords=False), KEYWORDS_ONLY])
+def test_a_query_without_words_finds_nothing(searcher, options):
+    assert searcher.search(["???", " "], DAY, options) == []
+
+
+def test_a_hit_added_later_as_a_reference_is_still_a_search_hit(tmp_path):
+    searcher = build(
+        tmp_path,
+        [
+            provision("lc-1", "A", "alpha notice".ljust(35, "."), number=1, references=("lc-2",)),
+            provision("lc-2", "B", "notice".ljust(175, "."), number=2, references=("lc-3",)),
+            provision("lc-3", "C", "unrelated".ljust(140, "."), number=3),
+        ],
+    )
+    hits = searcher.search(["alpha notice"], DAY, token_budget=80)
+    assert [(h.provision.provision_id, h.via) for h in hits] == [
+        ("lc-1", "search"),
+        ("lc-2", "search"),
+    ]
+
+
+def test_the_reserve_for_references_does_not_cut_the_best_hit(tmp_path):
+    text = "\n".join(["notice".ljust(157, ".")] * 2)
+    searcher = build(
+        tmp_path,
+        [
+            provision("lc-1", "A", text, number=1, references=("lc-2",)),
+            provision("lc-2", "B", "unrelated".ljust(140, "."), number=2),
+        ],
+    )
+    (hit,) = searcher.search(["notice"], DAY, token_budget=100)
+    assert hit.excerpt == text
+
+
+def test_a_cut_keeps_what_the_vectors_matched(tmp_path):
+    class UniformEmbedder(FakeEmbedder):
+        def embed_queries(self, texts):
+            return np.tile(np.float32([1, 0]), (len(texts), 1))
+
+        def embed_passages(self, texts):
+            return np.float32([[1, 0] if "uniform" in t else [0, 1] for t in texts])
+
+    words = ("apprenticeship", "holiday", "cooperative", "insurance", "uniform")
+    long = provision("lc-1", "Rule", "\n".join(filler(word) for word in words), number=1)
+    searcher = build(tmp_path, [long], UniformEmbedder())
+    (hit,) = searcher.search(["clothes"], DAY, SearchOptions(keywords=False), token_budget=150)
+    assert hit.excerpt == f"[...]\n{filler('uniform')}"
