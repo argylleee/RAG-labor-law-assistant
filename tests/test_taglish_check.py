@@ -1,5 +1,6 @@
 import importlib.util
 import json
+from collections import Counter
 from pathlib import Path
 
 import pytest
@@ -54,7 +55,14 @@ def test_questions_file():
     cases = [json.loads(line) for line in lines]
     assert len(cases) == len({case["id"] for case in cases}) == 10
     assert all(case.keys() == {"id", "question", "topic", "key_terms"} for case in cases)
-    assert {"dismissal"} < {case["topic"] for case in cases} <= {"dismissal", "wages", "leave"}
+    topics = Counter(case["topic"] for case in cases)
+    assert topics == {"dismissal": 7, "wages": 1, "leave": 1, "out_of_scope": 1}
+
+
+def test_always_answering_dismissal_does_not_pass(run, monkeypatch, capsys):
+    monkeypatch.setenv("GROQ_API_KEY", "test-key")
+    assert run() == 0  # the fake says "dismissal" to every question
+    assert "Topics right: 7 of 10" in capsys.readouterr().out
 
 
 def test_scores_topics_and_costs_nothing_the_second_time(run, fake_groq, monkeypatch, capsys):
@@ -62,7 +70,7 @@ def test_scores_topics_and_costs_nothing_the_second_time(run, fake_groq, monkeyp
     assert run() == 0
     assert fake_groq.calls == 10
     output = capsys.readouterr().out
-    assert "Topics right: 9 of 10" in output
+    assert "Topics right: 7 of 10" in output
     assert "termination without just cause" in output
     assert "test-key" not in output
 

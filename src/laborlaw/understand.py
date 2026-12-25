@@ -1,6 +1,5 @@
 """First model call: turns a visitor's question into structured facts."""
 
-import re
 from datetime import date
 from typing import Literal
 
@@ -33,8 +32,6 @@ missing_facts is empty.
 <question>
 {question}
 </question>"""
-
-TAG = re.compile(r"<\s*/?\s*(question|reply)\b[^<>]*>", re.IGNORECASE)
 
 
 class Understanding(BaseModel):
@@ -69,8 +66,5 @@ def understand(
 
 
 def _untag(text: str) -> str:
-    """Removes our tags from visitor text, so that it cannot close them."""
-    removed = 1
-    while removed:  # again, because removing one tag can join the pieces of another
-        text, removed = TAG.subn("", text)
-    return text
+    """Swaps angle brackets for look-alikes, so that visitor text cannot write our tags."""
+    return text.replace("<", "‹").replace(">", "›")
