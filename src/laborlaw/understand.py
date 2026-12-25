@@ -54,9 +54,9 @@ def understand(
     *,
     model: str = settings.UNDERSTAND_MODEL,
 ) -> Understanding:
-    prompt = PROMPT.format(today=today.isoformat(), question=_untag(question))
+    prompt = PROMPT.format(today=today.isoformat(), question=untag(question))
     if reply is not None:
-        prompt += f"\n<reply>\n{_untag(reply)}\n</reply>"
+        prompt += f"\n<reply>\n{untag(reply)}\n</reply>"
     return llm.complete(
         model=model,
         prompt=prompt,
@@ -65,6 +65,6 @@ def understand(
     ).value
 
 
-def _untag(text: str) -> str:
+def untag(text: str) -> str:
     """Swaps angle brackets for look-alikes, so that visitor text cannot write our tags."""
     return text.replace("<", "‹").replace(">", "›")
