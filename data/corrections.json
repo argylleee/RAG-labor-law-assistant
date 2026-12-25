@@ -1,0 +1,13 @@
+[
+  {
+    "article": 199,
+    "find": "loss\nof the use of:",
+    "replace": "loss of the use of:"
+  },
+  {
+    "article": 310,
+    "field": "title",
+    "find": " referred to in Articles 17 and 20, respectively, of this Code shall initially be funded out of the unprogrammed fund of the Department of Labor and the National Manpower and Youth Council",
+    "replace": ""
+  }
+]
