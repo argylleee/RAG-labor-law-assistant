@@ -1,0 +1,11 @@
+.env
+.git
+.venv
+.superpowers
+models
+build
+downloads
+docs
+**/*.pdf
+**/__pycache__
+**/*.egg-info
