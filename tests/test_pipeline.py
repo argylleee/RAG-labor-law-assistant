@@ -15,10 +15,10 @@ from laborlaw.understand import Understanding
 TODAY = date(2026, 12, 25)
 QUESTION = "I was dismissed during probationary employment after eight months"
 QUOTE = "shall not exceed six (6) months from the date the employee started working"
-PAUSED = (
-    "Written answers are paused until the free daily limit resets. "
-    "Here is the law that matches your question."
-)
+MATCHING = "Here is the law that matches your question."
+NONE_FOUND = "No matching article was found. Try again later, or ask in English."
+PAUSED = "Written answers are paused until the free daily limit resets."
+UNAVAILABLE = "No written answer is shown because the answer service is not available."
 
 
 class SpySearcher(Searcher):
@@ -47,8 +47,10 @@ class FakeLLM:
     def __init__(self, *replies):
         self.replies = list(replies)
         self.calls = 0
+        self.prompts = []
 
-    def complete(self, **_):
+    def complete(self, *, prompt, **_):
+        self.prompts.append(prompt)
         value = self.replies[self.calls]
         self.calls += 1
         if isinstance(value, Exception):
@@ -121,6 +123,18 @@ def test_any_reply_ends_the_follow_ups(searcher, reply):
     outcome = run(searcher, llm, reply=reply)
     assert (outcome.kind, llm.calls) == (Kind.ANSWER, 2)
     assert outcome.draft.assumptions == ["No reason was given."]
+    assert all(f"<reply>\n{reply}\n</reply>" in prompt for prompt in llm.prompts)
+
+
+def test_law_and_citations_are_of_the_event_date_not_of_today(searcher):
+    # Article 75 ended on 2024-11-07, so this quote passes on the event date and fails today.
+    quote = "The duration of the learnership period, which shall not exceed three (3) months"
+    claim = Claim(text="Three months.", provision_id="lc-75", quote=quote)
+    answer = Draft(can_answer=True, answer="Three months.", assumptions=[], claims=[claim])
+    llm = FakeLLM(facts(english_query="learnership agreement duration"), answer)
+    outcome = run(searcher, llm, "learnership agreement", event_date=date(2024, 1, 15))
+    assert outcome.kind == Kind.ANSWER
+    assert "The event date is 2024-01-15" in llm.prompts[1]
 
 
 @pytest.mark.parametrize("question", [None, " "])
@@ -135,7 +149,9 @@ def test_extracted_date_outside_the_coverage_is_declined(searcher, day):
     llm = FakeLLM(facts(event_date=day))
     outcome = run(searcher, llm)
     assert (outcome.kind, llm.calls) == (Kind.DECLINED, 1)
-    assert "2022-01-01" in outcome.message and "2026-12-25" in outcome.message
+    assert outcome.message.startswith(
+        f"The event date is {day}. This app covers event dates from 2022-01-01 to 2026-12-25."
+    )
     assert ("today's date" in outcome.message) == (day > TODAY)
 
 
@@ -144,7 +160,9 @@ def test_typed_date_outside_the_coverage_costs_no_call(searcher, day):
     llm = FakeLLM()
     outcome = run(searcher, llm, event_date=day)
     assert (outcome.kind, llm.calls) == (Kind.DECLINED, 0)
-    assert "2022-01-01" in outcome.message and "2026-12-25" in outcome.message
+    assert outcome.message.startswith(
+        f"The event date is {day}. This app covers event dates from 2022-01-01 to 2026-12-25."
+    )
     assert ("today's date" in outcome.message) == (day > TODAY)
 
 
@@ -202,19 +220,87 @@ def test_article_lookup(searcher, question):
     assert (outcome.message, outcome.event_date) == ("", None)
 
 
+BOTH = ["lc-282", "lc-297"]  # 282 now, and the article that was 282 before
+
+
 @pytest.mark.parametrize(
-    ("question", "expected"),
+    ("question", "numbers"),
     [
-        ("article 245-a", ["lc-256"]),
-        # 297 is also the former number of lc-312, and 282 that of lc-297: listed once.
-        ("Article 297 and Article 282", ["lc-297", "lc-312", "lc-282"]),
-        ("Articles 282 and 245-A", ["lc-282", "lc-297", "lc-256"]),
-        ("Article 282 or article 999", ["lc-282", "lc-297"]),
+        ("article 245-a", ["245-A"]),
+        ("Article No. 282", ["282"]),
+        ("Article number 282", ["282"]),
+        ("Artikulo bilang 282", ["282"]),
+        ("Art. #282", ["282"]),
+        ("Article 297 and Article 282", ["297", "282"]),
+        ("Article No. 282, and no. 297", ["282", "297"]),
+        ("Articles #282 to #284", ["282", "283", "284"]),
+        ("Articles 282 and 245-A", ["282", "245-A"]),
+        ("Article 282 and 297", ["282", "297"]),
+        ("art 282, 297", ["282", "297"]),
+        ("art. 282 & 297", ["282", "297"]),
+        ("arts. 282 or 297", ["282", "297"]),
+        ("artikulo 282 at 297", ["282", "297"]),
+        ("mga artikulo 282 o 297", ["282", "297"]),
+        ("Articles 282, 297, and 298", ["282", "297", "298"]),
+        ("Articles 282,297", ["282", "297"]),
+        ("Articles 282-284", ["282", "283", "284"]),
+        ("Articles 282 \u2013 284", ["282", "283", "284"]),
+        ("Articles 282 to 284", ["282", "283", "284"]),
+        ("Article 282 hanggang 284", ["282", "283", "284"]),
+        ("Articles 282, 282 and 282", ["282"]),
+        ("Articles 297 and 5 months", ["297"]),
+        ("Article 297, 30 days notice", ["297"]),
+        ("Article 297 and 30-day notice", ["297"]),
+        ("Article 297 at 5 na buwan", ["297"]),
+        ("Article 297 and 2 years", ["297"]),
+        ("Article 297 o 1 taon", ["297"]),
+        ("Article 297 and 30 araw", ["297"]),
+        ("Article 297 and 500 pesos", ["297"]),
+        ("Article 297 and 1,000 pesos", ["297"]),
+        ("Article 297, 50%", ["297"]),
+        ("Article 297, 50 percent", ["297"]),
+        ("Article 297 and 1.5 times", ["297"]),
     ],
 )
-def test_article_numbers_in_one_question(searcher, question, expected):
+def test_article_numbers_in_one_question(searcher, question, numbers):
     llm = FakeLLM(facts(topic="article_lookup"))
-    assert ids(run(searcher, llm, question).articles) == expected
+    outcome = run(searcher, llm, question)
+    expected = dict.fromkeys(p for n in numbers for p in ids(searcher.lookup_article(n)))
+    assert ids(outcome.articles) == list(expected)
+    assert (outcome.kind, outcome.message) == (Kind.ARTICLE, "")
+
+
+@pytest.mark.parametrize(
+    "question",
+    [
+        "My heart 5",
+        "part 282",
+        "Article 30 days",
+        "article 282nd",
+        "Article " + "9" * 5000,
+        "Which article applies after 6 months?",
+    ],
+)
+def test_text_that_names_no_article(searcher, question):
+    llm = FakeLLM(facts(topic="article_lookup"), draft())
+    outcome = run(searcher, llm, f"{question} {QUESTION}")
+    assert outcome.kind == Kind.ANSWER
+
+
+def test_missing_articles_are_named(searcher):
+    llm = FakeLLM(facts(topic="article_lookup"))
+    outcome = run(searcher, llm, "Articles 282, 999 and 1,000")
+    assert ids(outcome.articles) == BOTH
+    assert outcome.message == "This app has no Labor Code article numbered 999 or 1000."
+
+
+@pytest.mark.parametrize("question", ["Articles 1-11", "Articles 1 to 99999 and 100001-999999"])
+def test_only_the_first_ten_numbers_are_shown(searcher, question):
+    llm = FakeLLM(facts(topic="article_lookup"))
+    outcome = run(searcher, llm, question)
+    expected = dict.fromkeys(p for n in range(1, 11) for p in ids(searcher.lookup_article(str(n))))
+    assert ids(outcome.articles) == list(expected)
+    assert outcome.message == "Only the first 10 article numbers in your question are shown."
 
 
 def test_unknown_article_number_is_declined(searcher):
@@ -222,6 +308,13 @@ def test_unknown_article_number_is_declined(searcher):
     outcome = run(searcher, llm, "What does Article 999 say?")
     assert (outcome.kind, llm.calls) == (Kind.DECLINED, 1)
     assert outcome.message == "This app has no Labor Code article numbered 999."
+
+
+def test_article_1000_is_not_article_1(searcher):
+    llm = FakeLLM(facts(topic="article_lookup"))
+    outcome = run(searcher, llm, "article 1,000")
+    assert (outcome.kind, outcome.articles) == (Kind.DECLINED, ())
+    assert outcome.message == "This app has no Labor Code article numbered 1000."
 
 
 def test_article_question_without_a_number_is_answered_from_search(searcher):
@@ -255,35 +348,46 @@ def test_failed_citation_check_shows_the_law_and_logs_no_visitor_text(searcher, 
     with caplog.at_level(logging.DEBUG):
         outcome = run(searcher, llm, f"{QUESTION} SECRET-QUESTION", reply="SECRET-REPLY")
     assert (outcome.kind, llm.calls) == (Kind.PROVISIONS, 2)
-    assert "citation check" in outcome.message
+    assert outcome.message == (
+        "No written answer is shown because it did not pass the citation check. " + MATCHING
+    )
+    assert len(warnings(caplog)) == 1
     assert outcome.hits and outcome.draft is None
     assert "claim 1 (lc-296): quote is not in the provision" in caplog.text
     assert "SECRET" not in caplog.text
 
 
-@pytest.mark.parametrize(
-    ("error", "message"),
-    [
-        (LimitReached(12.2), "Please try again in 13 seconds."),
-        (LimitReached(60), "Please try again in 60 seconds."),
-        (LimitReached(3600), PAUSED),
-        (
-            ModelError("boom"),
-            (
-                "No written answer is shown because the answer service is not available. "
-                "Here is the law that matches your question."
-            ),
-        ),
-    ],
-)
+UNAVAILABLE_REASONS = [
+    (LimitReached(0), "Please try again in 1 second."),
+    (LimitReached(0.4), "Please try again in 1 second."),
+    (LimitReached(12.2), "Please try again in 13 seconds."),
+    (LimitReached(60), "Please try again in 60 seconds."),
+    (LimitReached(3600), PAUSED),
+    (ModelError("boom"), UNAVAILABLE),
+]
+
+
+def warnings(caplog):
+    return [r.getMessage() for r in caplog.records if r.levelno == logging.WARNING]
+
+
+@pytest.mark.parametrize(("error", "reason"), UNAVAILABLE_REASONS)
 @pytest.mark.parametrize("first_call", [True, False])
-def test_unavailable_model_still_shows_the_law(searcher, error, message, first_call):
+def test_unavailable_model_still_shows_the_law(searcher, caplog, error, reason, first_call):
     llm = FakeLLM(error) if first_call else FakeLLM(facts(), error)
     outcome = run(searcher, llm)
     assert (outcome.kind, llm.calls) == (Kind.PROVISIONS, 1 if first_call else 2)
-    assert outcome.message == message
+    assert outcome.message == f"{reason} {MATCHING}"
     assert "lc-296" in found(outcome)
     assert outcome.event_date == TODAY
+    assert warnings(caplog) == [f"no written answer: {error}"]
+
+
+@pytest.mark.parametrize(("error", "reason"), UNAVAILABLE_REASONS)
+def test_message_without_hits_promises_no_law(searcher, error, reason):
+    outcome = run(searcher, FakeLLM(error), "zzzz")
+    assert (outcome.kind, outcome.hits) == (Kind.PROVISIONS, ())
+    assert outcome.message == f"{reason} {NONE_FOUND}"
 
 
 @pytest.mark.parametrize(

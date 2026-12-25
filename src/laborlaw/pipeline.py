@@ -3,6 +3,7 @@
 import logging
 import math
 import re
+from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date
 from enum import StrEnum
@@ -25,24 +26,26 @@ NOT_SETTLED = (
     "The Labor Code articles in this app do not settle this question. Another law, a DOLE order "
     "or a court ruling may apply."
 )
-PAUSED = (
-    "Written answers are paused until the free daily limit resets. "
-    "Here is the law that matches your question."
-)
-UNAVAILABLE = (
-    "No written answer is shown because the answer service is not available. "
-    "Here is the law that matches your question."
-)
-UNCITED = (
-    "No written answer is shown because it did not pass the citation check. "
-    "Here is the law that matches your question."
-)
+PAUSED = "Written answers are paused until the free daily limit resets."
+UNAVAILABLE = "No written answer is shown because the answer service is not available."
+UNCITED = "No written answer is shown because it did not pass the citation check."
+# How a message without a written answer ends, with and without law to show.
+MATCHING = "Here is the law that matches your question."
+NONE_FOUND = "No matching article was found. Try again later, or ask in English."
 
-NUMBER = r"\d+(?:-[a-z])?\b"
-# "Article 282", "Art. 282", "artikulo 282", and lists after the plural: "Articles 282 and 297".
-ARTICLE_REFERENCE = re.compile(
-    rf"\b(?:articles\s*({NUMBER}(?:\s*(?:,|&|and|at)\s*{NUMBER})*)"
-    rf"|(?:article|art\.?|artikulo)\s*({NUMBER}))",
+MAX_ARTICLES = 10
+# Atomic, so that "30 days" cannot be read as article 3 nor "1,000" as article 1.
+NUMBER = (
+    r"(?>(?:\d(?:,\d{3})+|\d{1,6})(?:-[a-z](?![a-z]))?)(?![a-z0-9]|\.\d)"
+    r"(?![\s-]*(?:(?:calendar|working|na)\s+)?"
+    r"(?:%|(?:days?|months?|years?|pesos?|percent|araw|buwan|taon)(?![a-z])))"
+)
+PREFIX = r"(?:(?:no\b\.?|number|bilang|#)\s*)?"
+RANGE = rf"{PREFIX}({NUMBER})(?:\s*(?:-|\u2013|\u2014|to|hanggang)\s*{PREFIX}({NUMBER}))?"
+SEPARATOR = r"\s*(?:,(?:\s*(?:and|or|at|o|&)(?![a-z]))?|&|(?:and|or|at|o)(?![a-z]))\s*"
+# "Art. 282", "Article No. 282", "mga artikulo 282 hanggang 284 at 290"
+ARTICLE_LIST = re.compile(
+    rf"\b(?:articles?|arts?\.?|artikulo)\s*({RANGE}(?:{SEPARATOR}{RANGE})*)",
     re.IGNORECASE,
 )
 
@@ -83,8 +86,7 @@ def ask(
     except (LimitReached, ModelError) as error:
         day = event_date or today
         queries = [question] if reply is None else [question, reply]
-        hits = _search(searcher, queries, day)
-        return Outcome(Kind.PROVISIONS, _no_answer_message(error), hits=hits, event_date=day)
+        return _without_answer(error, _search(searcher, queries, day), day)
 
     if facts.topic == "out_of_scope":
         return Outcome(Kind.DECLINED, OUT_OF_SCOPE)
@@ -108,14 +110,14 @@ def ask(
     try:
         draft = draft_answer(llm, question, reply, facts, list(hits), day, today=today).value
     except (LimitReached, ModelError) as error:
-        return Outcome(Kind.PROVISIONS, _no_answer_message(error), hits=hits, event_date=day)
+        return _without_answer(error, hits, day)
 
     # Checked first: a draft that declines has no claims, so it would fail the citation check.
     if not draft.can_answer:
         return Outcome(Kind.DECLINED, NOT_SETTLED, hits=hits, event_date=day)
     if problems := citation_problems(draft, list(hits), day):
         log.warning("citation check failed: %s", "; ".join(problems))
-        return Outcome(Kind.PROVISIONS, UNCITED, hits=hits, event_date=day)
+        return Outcome(Kind.PROVISIONS, f"{UNCITED} {MATCHING}", hits=hits, event_date=day)
     return Outcome(Kind.ANSWER, "", draft=draft, hits=hits, event_date=day)
 
 
@@ -124,7 +126,10 @@ def _covered(day: date, today: date) -> bool:
 
 
 def _outside_coverage(day: date, today: date) -> Outcome:
-    message = f"This app covers event dates from {settings.COVERAGE_START} to {today}."
+    message = (
+        f"The event date is {day}. "
+        f"This app covers event dates from {settings.COVERAGE_START} to {today}."
+    )
     if day > today:
         message += " Enter today's date to see the law as it stands now."
     return Outcome(Kind.DECLINED, message, event_date=day)
@@ -138,25 +143,48 @@ def _search(searcher: Searcher, queries: list[str], day: date) -> tuple[Hit, ...
     )
 
 
-def _no_answer_message(error: LimitReached | ModelError) -> str:
+def _without_answer(error: LimitReached | ModelError, hits: tuple[Hit, ...], day: date) -> Outcome:
+    log.warning("no written answer: %s", error)  # these messages hold no visitor text
     if isinstance(error, ModelError):
-        return UNAVAILABLE
-    if error.daily:
-        return PAUSED
-    return f"Please try again in {math.ceil(error.retry_after)} seconds."
+        reason = UNAVAILABLE
+    elif error.daily:
+        reason = PAUSED
+    else:
+        seconds = max(1, math.ceil(error.retry_after))
+        reason = f"Please try again in {seconds} second{'' if seconds == 1 else 's'}."
+    message = f"{reason} {MATCHING if hits else NONE_FOUND}"
+    return Outcome(Kind.PROVISIONS, message, hits=hits, event_date=day)
 
 
 def _article_numbers(question: str) -> list[str]:
-    return [
-        number.upper()
-        for groups in ARTICLE_REFERENCE.findall(question)
-        for number in re.findall(NUMBER, "".join(groups), re.IGNORECASE)
-    ]
+    """The numbers named, without repeats. One more than the limit shows that it was passed."""
+    numbers: dict[str, None] = {}
+    for listed in ARTICLE_LIST.finditer(question):
+        for first, last in re.findall(RANGE, listed[1], re.IGNORECASE):
+            for number in _expand(first, last):
+                numbers[number] = None
+                if len(numbers) > MAX_ARTICLES:
+                    return list(numbers)
+    return list(numbers)
+
+
+def _expand(first: str, last: str) -> Iterable[str]:
+    """Every number of a range. "245-A" and a range that runs backwards are not expanded."""
+    ends = [end.replace(",", "").upper() for end in (first, last) if end]
+    if len(ends) == 2 and all(end.isdecimal() for end in ends):
+        low, high = map(int, ends)
+        if low <= high:
+            return map(str, range(low, high + 1))
+    return ends
 
 
 def _articles(searcher: Searcher, numbers: list[str]) -> Outcome:
-    found = (p for number in numbers for p in searcher.lookup_article(number))
-    if articles := tuple(dict.fromkeys(found)):
-        return Outcome(Kind.ARTICLE, "", articles=articles)
-    named = " or ".join(dict.fromkeys(numbers))
-    return Outcome(Kind.DECLINED, f"This app has no Labor Code article numbered {named}.")
+    found = {number: searcher.lookup_article(number) for number in numbers[:MAX_ARTICLES]}
+    notes = []
+    if missing := [number for number, articles in found.items() if not articles]:
+        notes.append(f"This app has no Labor Code article numbered {' or '.join(missing)}.")
+    if len(numbers) > MAX_ARTICLES:
+        notes.append(f"Only the first {MAX_ARTICLES} article numbers in your question are shown.")
+    articles = tuple(dict.fromkeys(p for group in found.values() for p in group))
+    kind = Kind.ARTICLE if articles else Kind.DECLINED
+    return Outcome(kind, " ".join(notes), articles=articles)
