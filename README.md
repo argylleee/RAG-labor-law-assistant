@@ -4,6 +4,8 @@ A free, open source web app that answers English and Taglish questions about dis
 
 This is legal information, not legal advice.
 
+The code is MIT licensed. The license does not cover the legal text.
+
 ## Free hosting limits
 
 The target host has 512 MB of memory and about 0.1 CPU. Vector search stays on only if the container stays up, peaks under 420,000,000 bytes and embeds one short query in under 3,000 ms.
