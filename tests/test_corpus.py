@@ -153,7 +153,7 @@ def test_articles_ended_by_a_footnoted_law(corpus, number):
     assert not corpus[f"lc-{number}"].in_force_on(date(2022, 6, 1))
 
 
-@pytest.mark.parametrize(("number", "part"), [(38, "paragraph (c)"), (224, "Medicare part")])
+@pytest.mark.parametrize(("number", "part"), [(38, "paragraph (c)"), (224, "item (a)(6)")])
 def test_partly_ended_article_stays_in_force(corpus, number, part):
     assert corpus[f"lc-{number}"].in_force_on(date(2022, 6, 1))
     assert part in corpus[f"lc-{number}"].status_source
@@ -178,6 +178,15 @@ def test_ended_provisions_name_both_dates(corpus):
 def test_fix_round_1_start_date_and_relative_reference(corpus):
     assert corpus["lc-249"].effective_from == date(1986, 12, 24)
     assert corpus["lc-307"].references == ("lc-306",)
+
+
+def test_fix_round_2(corpus):
+    assert not corpus["lc-21"].in_force_on(date(2022, 6, 1))
+    assert not corpus["lc-23"].in_force_on(date(2022, 6, 1))
+    assert "E.O. No. 247" in corpus["lc-23"].status_source
+    assert corpus["lc-244"].references == ("lc-240", "lc-242")
+    note = corpus["lc-292"].status_source
+    assert "R.A. No. 6715" in note and "B.P. Blg. 130" in note
 
 
 def test_hash_mismatch_stops_ingest(tmp_path):

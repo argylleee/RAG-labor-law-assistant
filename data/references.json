@@ -118,11 +118,10 @@
     "article": 244,
     "cites": "preceding Articles",
     "resolves_to": [
-      "lc-242",
-      "lc-243"
+      "lc-240",
+      "lc-242"
     ],
-    "evidence": "The two articles before the federation rules are 242 (Action on Application) and 243 (Denial of Registration). The sentence speaks of their 'requirements', which are listed in 240 (Requirements of Registration), so 240 is the other candidate.",
-    "uncertain": true
+    "evidence": "The sentence speaks of the 'requirements' of the preceding Articles. 240 is titled Requirements of Registration, and 242 requires certified documents."
   },
   {
     "article": 245,

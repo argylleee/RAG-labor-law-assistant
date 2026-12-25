@@ -163,9 +163,14 @@ def build(root: Path = ROOT, body: str | None = None) -> str:
             text_from = f"Text from {source['title']}"
             text_from += f", {change['note']}." if change else "."
             parts = said + notes
+            effect = (
+                "immediately"
+                if laws[cause["law"]].get("takes_effect") == "immediately"
+                else "15 days after its publication, on a date not confirmed here"
+            )
             parts.append(
                 f"Start date: {since}. End date: approval of {cause['law']} ({end}), which took "
-                "effect 15 days after its publication, on a date not confirmed here."
+                f"effect {effect}."
             )
             parts.append(text_from)
         elif change:

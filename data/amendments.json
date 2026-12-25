@@ -52,6 +52,11 @@
       "approved": "1987-06-30",
       "url": "https://lawphil.net/executive/execord/eo1987/eo_203_1987.html"
     },
+    "EO 247": {
+      "approved": "1987-07-24",
+      "url": "https://lawphil.net/executive/execord/eo1987/eo_247_1987.html",
+      "takes_effect": "immediately"
+    },
     "RA 6715": {
       "approved": "1989-03-02",
       "url": "https://lawphil.net/statutes/repacts/ra1989/ra_6715_1989.html"
@@ -287,7 +292,7 @@
         249
       ],
       "law": "EO 111",
-      "note": "as amended in part by Sec. 5 of E.O. No. 111 (1986)"
+      "note": "as amended in part by Sec. 5 of E.O. No. 111 (1986), which repealed the second paragraph"
     },
     {
       "articles": [
@@ -537,7 +542,7 @@
         292
       ],
       "law": "RA 6715",
-      "note": "as amended in part by Sec. 33 of R.A. No. 6715 (1989)"
+      "note": "as amended in part by Sec. 33 of R.A. No. 6715 (1989); paragraphs (e) and (g) were added by Sec. 14 of B.P. Blg. 130 (1981)"
     },
     {
       "articles": [
@@ -566,13 +571,6 @@
       ],
       "law": "RA 7730",
       "note": "as amended in part by R.A. No. 7730 (1994)"
-    },
-    {
-      "articles": [
-        23
-      ],
-      "law": "RA 8042",
-      "note": "as amended by Sec. 32 of R.A. No. 8042 (1995)"
     },
     {
       "articles": [
@@ -880,14 +878,18 @@
       "articles": [
         21
       ],
-      "note": "superseded by RA 8042 (Migrant Workers and Overseas Filipinos Act)."
+      "note": "superseded by RA 8042 (Migrant Workers and Overseas Filipinos Act).",
+      "effect": "superseded",
+      "law": "RA 8042"
     },
     {
       "footnote": 23,
       "articles": [
         23
       ],
-      "note": "superseded by Section 4 of E.O. No. 247 and further amended by RA 8042; the text already reflects these changes."
+      "note": "superseded by Section 4 of E.O. No. 247.",
+      "effect": "superseded",
+      "law": "EO 247"
     },
     {
       "footnote": 24,
@@ -1158,7 +1160,7 @@
       "articles": [
         216
       ],
-      "note": "RA 7875 repealed the laws on Medicare, so the Medicare part no longer applies."
+      "note": "this whole article rests on the Medicare law, and RA 7875 repealed the laws on Medicare."
     },
     {
       "footnote": 176,
@@ -1172,7 +1174,7 @@
       "articles": [
         224
       ],
-      "note": "RA 7875 repealed the laws on Medicare, so the Medicare part no longer applies."
+      "note": "in item (a)(6), the laws on Medicare were repealed by RA 7875."
     },
     {
       "footnote": 195,
