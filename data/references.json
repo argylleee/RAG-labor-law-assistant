@@ -41,6 +41,14 @@
     "evidence": "DOLE footnote 44: Arts. 289 and 290 became 288 and 289 under E.O. 111 and are now 303 and 304."
   },
   {
+    "article": 107,
+    "cites": "immediately preceding article",
+    "resolves_to": [
+      "lc-106"
+    ],
+    "evidence": "The sentence extends the rule on contractors, which is current 106."
+  },
+  {
     "article": 128,
     "cites": "Articles 129 and 217",
     "resolves_to": [
@@ -107,6 +115,16 @@
     "evidence": "The cited Article 238 was the registration of federations, which E.O. 111 repealed (DOLE footnote 203: the phrase is inoperative). Neither current 238 (certification election) nor former 238, now 245 (cancellation of registration), is meant, so nothing is linked."
   },
   {
+    "article": 244,
+    "cites": "preceding Articles",
+    "resolves_to": [
+      "lc-242",
+      "lc-243"
+    ],
+    "evidence": "The two articles before the federation rules are 242 (Action on Application) and 243 (Denial of Registration). The sentence speaks of their 'requirements', which are listed in 240 (Requirements of Registration), so 240 is the other candidate.",
+    "uncertain": true
+  },
+  {
     "article": 245,
     "cites": "Article 239",
     "resolves_to": [
@@ -149,6 +167,22 @@
     "evidence": "DOLE footnote 229: 'Renumbered as Articles 225 and 279, respectively.'"
   },
   {
+    "article": 274,
+    "cites": "immediately preceding article",
+    "resolves_to": [
+      "lc-273"
+    ],
+    "evidence": "The agreements and company policies named are handled in current 273 (Grievance Machinery)."
+  },
+  {
+    "article": 279,
+    "cites": "preceding Article",
+    "resolves_to": [
+      "lc-278"
+    ],
+    "evidence": "The notice of strike or lockout is required by current 278 (Strikes, Picketing, and Lockouts)."
+  },
+  {
     "article": 287,
     "cites": "Article 264",
     "resolves_to": [
@@ -173,6 +207,14 @@
     "evidence": "The text cites penal provisions: former 288, now 303, is Penalties, while current 288 is Study of Labor-Management Relations."
   },
   {
+    "article": 307,
+    "cites": "immediately preceding Article",
+    "resolves_to": [
+      "lc-306"
+    ],
+    "evidence": "The money claims specified are those in current 306 (Money Claims)."
+  },
+  {
     "article": 310,
     "cites": "Articles 17 and 20",
     "resolves_to": [
@@ -180,5 +222,13 @@
       "lc-20"
     ],
     "evidence": "Current 17 and 20 are the Overseas Employment Development Board and the National Seamen Board, the bodies named; neither number is a former number."
+  },
+  {
+    "article": "old-131",
+    "cites": "preceding Article",
+    "resolves_to": [
+      "lc-old-130"
+    ],
+    "evidence": "The prohibitions are the nightwork prohibitions of former 130."
   }
 ]

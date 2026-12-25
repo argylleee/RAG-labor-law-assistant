@@ -15,6 +15,9 @@ class Status(StrEnum):
     SUSPENDED = "suspended"
 
 
+ENDED = (Status.REPEALED, Status.SUPERSEDED)  # these have an end date
+
+
 @dataclass(frozen=True)
 class Provision:
     provision_id: str  # "lc-297", or "lc-old-130" for an article that has only a former number
@@ -39,13 +42,13 @@ class Provision:
         )
 
     def label(self) -> str:
-        repealed = self.status == Status.REPEALED
+        ended = self.status.value if self.status in ENDED else None
         if self.current_number is None:
             label = f"Labor Code, former Article {self.former_number}"
-            return f"{label} (repealed)" if repealed else label
+            return f"{label} ({ended})" if ended else label
         notes = [f"formerly {self.former_number}"] if self.former_number else []
-        if repealed:
-            notes.append("repealed")
+        if ended:
+            notes.append(ended)
         label = f"Labor Code, Article {self.current_number}"
         return f"{label} ({', '.join(notes)})" if notes else label
 
@@ -59,8 +62,8 @@ def validate(provisions: list[Provision]) -> None:
     for p in provisions:
         if not p.text.strip():
             raise CorpusError(f"{p.provision_id}: empty text")
-        if p.status == Status.REPEALED and p.effective_to is None:
-            raise CorpusError(f"{p.provision_id}: repealed without an end date")
+        if p.status in ENDED and p.effective_to is None:
+            raise CorpusError(f"{p.provision_id}: {p.status.value} without an end date")
         if unknown := set(p.references) - ids:
             raise CorpusError(f"{p.provision_id}: unknown references {sorted(unknown)}")
     # Versions of one article share an id and must not overlap. Two ids must not share a number.

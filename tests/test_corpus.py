@@ -86,6 +86,10 @@ def test_suspended_is_never_in_force():
             "Labor Code, Article 1 (formerly 3, repealed)",
         ),
         (
+            {"status": Status.SUPERSEDED, "former_number": "133"},
+            "Labor Code, Article 1 (formerly 133, superseded)",
+        ),
+        (
             {"status": Status.REPEALED, "current_number": None, "former_number": "130"},
             "Labor Code, former Article 130 (repealed)",
         ),
@@ -144,6 +148,38 @@ def test_partly_repealed_article_stays_in_force(corpus):
     assert "RA 12214" not in corpus["lc-204"].status_source
 
 
+@pytest.mark.parametrize("number", [43, 45, 56, 58, 73, 81, 131])
+def test_articles_ended_by_a_footnoted_law(corpus, number):
+    assert not corpus[f"lc-{number}"].in_force_on(date(2022, 6, 1))
+
+
+@pytest.mark.parametrize(("number", "part"), [(38, "paragraph (c)"), (224, "Medicare part")])
+def test_partly_ended_article_stays_in_force(corpus, number, part):
+    assert corpus[f"lc-{number}"].in_force_on(date(2022, 6, 1))
+    assert part in corpus[f"lc-{number}"].status_source
+
+
+def test_footnoted_articles_do_not_claim_silent_footnotes(corpus):
+    entries = json.loads((ROOT / "data/amendments.json").read_text(encoding="utf-8"))["footnoted"]
+    for number in (n for entry in entries for n in entry["articles"]):
+        assert "no amending law" not in corpus[f"lc-{number}"].status_source, number
+
+
+def test_ended_provisions_name_both_dates(corpus):
+    ended = [p for p in corpus.values() if p.effective_to]
+    assert ended
+    for p in ended:
+        start, end = p.status_source.split("Start date: ")[1].split("End date: ")
+        assert str(p.effective_from) in start, p.provision_id
+        assert str(p.effective_to) in end, p.provision_id
+        assert "Date shown" not in p.status_source, p.provision_id
+
+
+def test_fix_round_1_start_date_and_relative_reference(corpus):
+    assert corpus["lc-249"].effective_from == date(1986, 12, 24)
+    assert corpus["lc-307"].references == ("lc-306",)
+
+
 def test_hash_mismatch_stops_ingest(tmp_path):
     (tmp_path / "source").write_bytes(b"changed")
     source = {"file": "source", "sha256": hashlib.sha256(b"original").hexdigest()}
@@ -154,6 +190,22 @@ def test_hash_mismatch_stops_ingest(tmp_path):
 def test_citations():
     text = "Under Articles 253, 253-A and 256, and Article 34 of this Code. See Article 34."
     assert ingest.citations(text) == ["Articles 253, 253-A and 256", "Article 34"]
+
+
+@pytest.mark.parametrize(
+    "cited",
+    [
+        "preceding Article",
+        "immediately preceding article",
+        "next preceding article",
+        "succeeding Articles",
+        "Articles 106 to 109",
+        "article 5",
+    ],
+)
+def test_relative_and_range_citations_need_a_decision(cited):
+    with pytest.raises(CorpusError, match="no decision"):
+        ingest.resolve_references([RawArticle(1, None, "One", f"See the {cited}.")], [])
 
 
 ARTICLES = [RawArticle(1, None, "One", "See Article 2."), RawArticle(2, None, "Two", "Text.")]

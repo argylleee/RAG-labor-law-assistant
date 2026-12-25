@@ -20,10 +20,6 @@
       "approved": "1980-05-01",
       "url": "https://lawphil.net/statutes/presdecs/pd1980/pd_1691_1980.html"
     },
-    "PD 1921": {
-      "approved": "1984-05-01",
-      "url": "https://chanrobles.com/presidentialdecrees/presidentialdecreeno1921.html"
-    },
     "BP 70": {
       "approved": "1980-05-01",
       "url": "https://lawphil.net/statutes/bataspam/bp1980/bp_70_1980.html"
@@ -35,6 +31,10 @@
     "BP 227": {
       "approved": "1982-06-01",
       "url": "https://lawphil.net/statutes/bataspam/bp1982/bp_227_1982.html"
+    },
+    "PD 1921": {
+      "approved": "1984-05-01",
+      "url": "https://chanrobles.com/presidentialdecrees/presidentialdecreeno1921.html"
     },
     "EO 111": {
       "approved": "1986-12-24",
@@ -64,6 +64,10 @@
       "approved": "1989-06-09",
       "url": "https://lawphil.net/statutes/repacts/ra1989/ra_6727_1989.html"
     },
+    "RA 7277": {
+      "approved": "1992-03-24",
+      "url": "https://lawphil.net/statutes/repacts/ra1992/ra_7277_1992.html"
+    },
     "RA 7655": {
       "approved": "1993-08-19",
       "url": "https://lawphil.net/statutes/repacts/ra1993/ra_7655_1993.html"
@@ -71,6 +75,10 @@
     "RA 7730": {
       "approved": "1994-06-02",
       "url": "https://lawphil.net/statutes/repacts/ra1994/ra_7730_1994.html"
+    },
+    "RA 7796": {
+      "approved": "1994-08-25",
+      "url": "https://lawphil.net/statutes/repacts/ra1994/ra_7796_1994.html"
     },
     "RA 8042": {
       "approved": "1995-06-07",
@@ -107,6 +115,10 @@
     "RA 10789": {
       "approved": "2016-05-03",
       "url": "https://lawphil.net/statutes/repacts/ra2016/ra_10789_2016.html"
+    },
+    "RA 11210": {
+      "approved": "2019-02-20",
+      "url": "https://lawphil.net/statutes/repacts/ra2019/ra_11210_2019.html"
     },
     "RA 11360": {
       "approved": "2019-08-07",
@@ -269,6 +281,13 @@
       ],
       "law": "EO 111",
       "note": "as amended by Sec. 1 of E.O. No. 111 (1986)"
+    },
+    {
+      "articles": [
+        249
+      ],
+      "law": "EO 111",
+      "note": "as amended in part by Sec. 5 of E.O. No. 111 (1986)"
     },
     {
       "articles": [
@@ -772,6 +791,423 @@
       ],
       "law": "RA 12214",
       "note": "Partly repealed by RA 12214 (approved 2025-05-29), Section 27(g): the tax exemption of the state insurance fund on capital gains no longer applies. That law calls this article 204, its former number."
+    }
+  ],
+  "footnoted": [
+    {
+      "footnote": 4,
+      "articles": [
+        7,
+        8,
+        9,
+        10,
+        11
+      ],
+      "note": "this Chapter was amended by RA 6657, which expired on 2008-06-10."
+    },
+    {
+      "footnote": 6,
+      "articles": [
+        9
+      ],
+      "note": "modified by Section 17 of RA 6657 on how just compensation is determined."
+    },
+    {
+      "footnote": 7,
+      "articles": [
+        10
+      ],
+      "note": "the second paragraph was superseded by Section 27 of RA 6657."
+    },
+    {
+      "footnote": 10,
+      "articles": [
+        15
+      ],
+      "note": "the Bureau of Local Employment assumed functions named here."
+    },
+    {
+      "footnote": 11,
+      "articles": [
+        15
+      ],
+      "note": "the functions in paragraph (a) were superseded by E.O. No. 292."
+    },
+    {
+      "footnote": 12,
+      "articles": [
+        15
+      ],
+      "note": "paragraph (b) was superseded by E.O. No. 797."
+    },
+    {
+      "footnote": 15,
+      "articles": [
+        17
+      ],
+      "note": "the functions of the Overseas Employment Development Board are now with the POEA."
+    },
+    {
+      "footnote": 16,
+      "articles": [
+        17
+      ],
+      "note": "the welfare fund is now the Overseas Workers Welfare Administration (RA 10801)."
+    },
+    {
+      "footnote": 17,
+      "articles": [
+        18
+      ],
+      "note": "the boards named here are defunct; read them as the POEA."
+    },
+    {
+      "footnote": 18,
+      "articles": [
+        19
+      ],
+      "note": "the office named here is now the Commission on Filipinos Overseas."
+    },
+    {
+      "footnote": 19,
+      "articles": [
+        20
+      ],
+      "note": "the National Seamen Board's functions are now with the POEA; employer-employee cases moved to the NLRC (RA 8042)."
+    },
+    {
+      "footnote": 21,
+      "articles": [
+        21
+      ],
+      "note": "superseded by RA 8042 (Migrant Workers and Overseas Filipinos Act)."
+    },
+    {
+      "footnote": 23,
+      "articles": [
+        23
+      ],
+      "note": "superseded by Section 4 of E.O. No. 247 and further amended by RA 8042; the text already reflects these changes."
+    },
+    {
+      "footnote": 24,
+      "articles": [
+        24
+      ],
+      "note": "the boards named here are defunct; the POEA took over their functions."
+    },
+    {
+      "footnote": 36,
+      "articles": [
+        35
+      ],
+      "note": "the Ministry of Labor is now the Department of Labor and Employment and the POEA replaced the OEDB."
+    },
+    {
+      "footnote": 40,
+      "articles": [
+        38
+      ],
+      "note": "paragraph (c) was declared unconstitutional in Salazar v. Achacoso (1990)."
+    },
+    {
+      "footnote": 41,
+      "articles": [
+        39
+      ],
+      "note": "for overseas employment, illegal recruitment is now penalized under Section 7 of RA 8042; this article covers only local employment."
+    },
+    {
+      "footnote": 42,
+      "articles": [
+        39
+      ],
+      "note": "the OEDB and NSB are defunct; forfeited bonds now go to the POEA or DOLE regional offices."
+    },
+    {
+      "footnote": 45,
+      "articles": [
+        43,
+        44,
+        46,
+        47,
+        48,
+        49,
+        50,
+        51,
+        52,
+        53,
+        54,
+        55,
+        56
+      ],
+      "note": "this Title was substantively modified and superseded by RA 7796 (TESDA Act of 1994) and is impliedly inoperative.",
+      "effect": "superseded",
+      "law": "RA 7796"
+    },
+    {
+      "footnote": 45,
+      "articles": [
+        45
+      ],
+      "note": "this Title was substantively modified and superseded by RA 7796 (TESDA Act of 1994) and is impliedly inoperative."
+    },
+    {
+      "footnote": 46,
+      "articles": [
+        43
+      ],
+      "note": "see also Section 3 of RA 7796."
+    },
+    {
+      "footnote": 47,
+      "articles": [
+        44
+      ],
+      "note": "expanded by Section 4 of RA 7796."
+    },
+    {
+      "footnote": 48,
+      "articles": [
+        45
+      ],
+      "note": "RA 7796 repealed the first paragraph (Section 5) and the second (Section 7).",
+      "effect": "repealed",
+      "law": "RA 7796"
+    },
+    {
+      "footnote": 49,
+      "articles": [
+        46
+      ],
+      "note": "superseded by Section 10 of RA 7796."
+    },
+    {
+      "footnote": 50,
+      "articles": [
+        47
+      ],
+      "note": "Sections 19 and 20 of RA 7796 absorbed this article."
+    },
+    {
+      "footnote": 51,
+      "articles": [
+        48
+      ],
+      "note": "the task was transferred to TESDA (Section 22 of RA 7796)."
+    },
+    {
+      "footnote": 52,
+      "articles": [
+        49
+      ],
+      "note": "superseded by Section 23 of RA 7796."
+    },
+    {
+      "footnote": 53,
+      "articles": [
+        50
+      ],
+      "note": "to be read with Section 26 of RA 7796."
+    },
+    {
+      "footnote": 54,
+      "articles": [
+        51
+      ],
+      "note": "the council named here was abolished and TESDA created in its place."
+    },
+    {
+      "footnote": 55,
+      "articles": [
+        52
+      ],
+      "note": "superseded by Section 27 of RA 7796."
+    },
+    {
+      "footnote": 56,
+      "articles": [
+        53
+      ],
+      "note": "superseded by Section 10 of RA 7796."
+    },
+    {
+      "footnote": 57,
+      "articles": [
+        54
+      ],
+      "note": "superseded by Section 14(g) of RA 7796."
+    },
+    {
+      "footnote": 58,
+      "articles": [
+        55
+      ],
+      "note": "reproduced with changes as Section 17 of RA 7796."
+    },
+    {
+      "footnote": 59,
+      "articles": [
+        56
+      ],
+      "note": "superseded by Section 36 of RA 7796."
+    },
+    {
+      "footnote": 60,
+      "articles": [
+        58
+      ],
+      "note": "the definitions in this article were superseded by Section 4 of RA 7796.",
+      "effect": "superseded",
+      "law": "RA 7796"
+    },
+    {
+      "footnote": 66,
+      "articles": [
+        73
+      ],
+      "note": "superseded by Section 4(n) of RA 7796.",
+      "effect": "superseded",
+      "law": "RA 7796"
+    },
+    {
+      "footnote": 67,
+      "articles": [
+        78,
+        79,
+        80
+      ],
+      "note": "RA 7277 (Magna Carta for Disabled Persons) affected provisions of this Chapter."
+    },
+    {
+      "footnote": 70,
+      "articles": [
+        81
+      ],
+      "note": "superseded by Section 7, Chapter I, Title II of RA 7277 (Magna Carta for Disabled Persons).",
+      "effect": "superseded",
+      "law": "RA 7277"
+    },
+    {
+      "footnote": 75,
+      "articles": [
+        89
+      ],
+      "note": "\"National Assembly\" now means Congress."
+    },
+    {
+      "footnote": 77,
+      "articles": [
+        93
+      ],
+      "note": "E.O. No. 203 renamed these holidays \"regular holiday\" and \"special day\"."
+    },
+    {
+      "footnote": 105,
+      "articles": [
+        131
+      ],
+      "note": "superseded by RA 11210 (105-Day Expanded Maternity Leave Law).",
+      "effect": "superseded",
+      "law": "RA 11210"
+    },
+    {
+      "footnote": 138,
+      "articles": [
+        173
+      ],
+      "note": "paragraph (y) was superseded by Section 8(m) of RA 8282."
+    },
+    {
+      "footnote": 139,
+      "articles": [
+        173
+      ],
+      "note": "the first paragraph of (z) is deemed superseded by Section 8(n) of RA 8282."
+    },
+    {
+      "footnote": 140,
+      "articles": [
+        173
+      ],
+      "note": "the second paragraph of (z) is deemed superseded by Section 2(k) of RA 8291."
+    },
+    {
+      "footnote": 151,
+      "articles": [
+        182
+      ],
+      "note": "the Philippine Medical Care Commission was merged into PhilHealth and ceased to exist."
+    },
+    {
+      "footnote": 159,
+      "articles": [
+        183
+      ],
+      "note": "the Ministry of Budget and Management is now the Department of Budget and Management."
+    },
+    {
+      "footnote": 161,
+      "articles": [
+        195
+      ],
+      "note": "RA 6111, which this article names, was repealed by RA 7875; the reference now means RA 7875."
+    },
+    {
+      "footnote": 175,
+      "articles": [
+        216
+      ],
+      "note": "RA 7875 repealed the laws on Medicare, so the Medicare part no longer applies."
+    },
+    {
+      "footnote": 176,
+      "articles": [
+        217
+      ],
+      "note": "the DECS was renamed the Department of Education (RA 9155)."
+    },
+    {
+      "footnote": 186,
+      "articles": [
+        224
+      ],
+      "note": "RA 7875 repealed the laws on Medicare, so the Medicare part no longer applies."
+    },
+    {
+      "footnote": 195,
+      "articles": [
+        233
+      ],
+      "note": "\"Bureau\" and \"regional office\" are now read as the National Conciliation and Mediation Board and its branches."
+    },
+    {
+      "footnote": 203,
+      "articles": [
+        244
+      ],
+      "note": "the opening phrase \"Subject to Article 238\" was made inoperative by Section 5 of E.O. No. 111."
+    },
+    {
+      "footnote": 242,
+      "articles": [
+        283
+      ],
+      "note": "the Institute of Labor and Manpower Studies was abolished (E.O. No. 126)."
+    },
+    {
+      "footnote": 257,
+      "articles": [
+        309
+      ],
+      "note": "made obsolete by maternity leave benefits under the SSS and GSIS."
+    },
+    {
+      "footnote": 258,
+      "articles": [
+        310
+      ],
+      "note": "the OEDB and NSB were abolished (E.O. No. 797); the POEA took over."
     }
   ]
 }
