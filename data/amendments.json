@@ -1,0 +1,777 @@
+{
+  "laws": {
+    "PD 570-A": {
+      "approved": "1974-11-01",
+      "url": "https://lawphil.net/statutes/presdecs/pd1974/pd_570a_1974.html"
+    },
+    "PD 850": {
+      "approved": "1975-12-16",
+      "url": "https://lawphil.net/statutes/presdecs/pd1975/pd_850_1975.html"
+    },
+    "PD 1368": {
+      "approved": "1978-05-01",
+      "url": "https://lawphil.net/statutes/presdecs/pd1978/pd_1368_1978.html"
+    },
+    "PD 1641": {
+      "approved": "1979-09-21",
+      "url": "https://lawphil.net/statutes/presdecs/pd1979/pd_1641_1979.html"
+    },
+    "PD 1691": {
+      "approved": "1980-05-01",
+      "url": "https://lawphil.net/statutes/presdecs/pd1980/pd_1691_1980.html"
+    },
+    "PD 1921": {
+      "approved": "1984-05-01",
+      "url": "https://chanrobles.com/presidentialdecrees/presidentialdecreeno1921.html"
+    },
+    "BP 70": {
+      "approved": "1980-05-01",
+      "url": "https://lawphil.net/statutes/bataspam/bp1980/bp_70_1980.html"
+    },
+    "BP 130": {
+      "approved": "1981-08-14",
+      "url": "https://lawphil.net/statutes/bataspam/bp1981/bp_130_1981.html"
+    },
+    "BP 227": {
+      "approved": "1982-06-01",
+      "url": "https://lawphil.net/statutes/bataspam/bp1982/bp_227_1982.html"
+    },
+    "EO 111": {
+      "approved": "1986-12-24",
+      "url": "https://lawphil.net/executive/execord/eo1986/eo_111_1986.html"
+    },
+    "EO 126": {
+      "approved": "1987-01-31",
+      "url": "https://lawphil.net/executive/execord/eo1987/eo_126_1987.html"
+    },
+    "EO 179": {
+      "approved": "1987-06-01",
+      "url": "https://lawphil.net/executive/execord/eo1987/eo_179_1987.html"
+    },
+    "EO 203": {
+      "approved": "1987-06-30",
+      "url": "https://lawphil.net/executive/execord/eo1987/eo_203_1987.html"
+    },
+    "RA 6715": {
+      "approved": "1989-03-02",
+      "url": "https://lawphil.net/statutes/repacts/ra1989/ra_6715_1989.html"
+    },
+    "RA 6725": {
+      "approved": "1989-05-12",
+      "url": "https://lawphil.net/statutes/repacts/ra1989/ra_6725_1989.html"
+    },
+    "RA 6727": {
+      "approved": "1989-06-09",
+      "url": "https://lawphil.net/statutes/repacts/ra1989/ra_6727_1989.html"
+    },
+    "RA 7655": {
+      "approved": "1993-08-19",
+      "url": "https://lawphil.net/statutes/repacts/ra1993/ra_7655_1993.html"
+    },
+    "RA 7730": {
+      "approved": "1994-06-02",
+      "url": "https://lawphil.net/statutes/repacts/ra1994/ra_7730_1994.html"
+    },
+    "RA 8042": {
+      "approved": "1995-06-07",
+      "url": "https://lawphil.net/statutes/repacts/ra1995/ra_8042_1995.html"
+    },
+    "RA 9347": {
+      "approved": "2006-07-27",
+      "url": "https://lawphil.net/statutes/repacts/ra2006/ra_9347_2006.html"
+    },
+    "RA 9481": {
+      "approved": "2007-05-25",
+      "url": "https://lawphil.net/statutes/repacts/ra2007/ra_9481_2007.html"
+    },
+    "RA 10151": {
+      "approved": "2011-06-21",
+      "url": "https://lawphil.net/statutes/repacts/ra2011/ra_10151_2011.html"
+    },
+    "RA 10361": {
+      "approved": "2013-01-18",
+      "url": "https://lawphil.net/statutes/repacts/ra2013/ra_10361_2013.html"
+    },
+    "RA 10395": {
+      "approved": "2013-03-14",
+      "url": "https://lawphil.net/statutes/repacts/ra2013/ra_10395_2013.html"
+    },
+    "RA 10396": {
+      "approved": "2013-03-14",
+      "url": "https://lawphil.net/statutes/repacts/ra2013/ra_10396_2013.html"
+    },
+    "RA 10741": {
+      "approved": "2016-01-12",
+      "url": "https://lawphil.net/statutes/repacts/ra2016/ra_10741_2016.html"
+    },
+    "RA 10789": {
+      "approved": "2016-05-03",
+      "url": "https://lawphil.net/statutes/repacts/ra2016/ra_10789_2016.html"
+    },
+    "RA 11360": {
+      "approved": "2019-08-07",
+      "url": "https://lawphil.net/statutes/repacts/ra2019/ra_11360_2019.html"
+    },
+    "RA 12063": {
+      "approved": "2024-11-07",
+      "url": "https://lawphil.net/statutes/repacts/ra2024/ra_12063_2024.html"
+    },
+    "RA 12214": {
+      "approved": "2025-05-29",
+      "url": "https://lawphil.net/statutes/repacts/ra2025/ra_12214_2025.html"
+    }
+  },
+  "amended": [
+    {
+      "articles": [
+        6
+      ],
+      "law": "PD 570-A",
+      "note": "as amended by P.D. No. 570-A (1974)"
+    },
+    {
+      "articles": [
+        139
+      ],
+      "law": "PD 570-A",
+      "note": "as amended by P.D. No. 570-A (1974)"
+    },
+    {
+      "articles": [
+        163
+      ],
+      "law": "PD 570-A",
+      "note": "as amended by Sec. 26 of P.D. No. 570-A (1974)"
+    },
+    {
+      "articles": [
+        171
+      ],
+      "law": "PD 570-A",
+      "note": "as amended by Sec. 27 of P.D. No. 570-A (1974)"
+    },
+    {
+      "articles": [
+        174
+      ],
+      "law": "PD 850",
+      "note": "as amended by Sec. 16 of P.D. No. 850 (1975)"
+    },
+    {
+      "articles": [
+        180
+      ],
+      "law": "PD 850",
+      "note": "as amended by Sec. 17 of P.D. No. 850 (1975)"
+    },
+    {
+      "articles": [
+        185
+      ],
+      "law": "PD 1368",
+      "note": "as amended by Sec. 4 of P.D. No. 1368 (1978)"
+    },
+    {
+      "articles": [
+        199
+      ],
+      "law": "PD 1368",
+      "note": "as amended in part by Sec. 7 of P.D. No. 1368 (1978)"
+    },
+    {
+      "articles": [
+        198
+      ],
+      "law": "PD 1641",
+      "note": "as amended in part by Sec. 5 of P.D. No. 1641 (1980)"
+    },
+    {
+      "articles": [
+        215
+      ],
+      "law": "PD 1641",
+      "note": "as amended by Sec. 7 of P.D. No. 1641 (1980)"
+    },
+    {
+      "articles": [
+        228
+      ],
+      "law": "PD 1691",
+      "note": "as amended by P.D. No. 1691 (1980)"
+    },
+    {
+      "articles": [
+        179
+      ],
+      "law": "PD 1921",
+      "note": "as amended by P.D. No. 1921 (1984)"
+    },
+    {
+      "articles": [
+        183
+      ],
+      "law": "PD 1921",
+      "note": "as amended in part by Sec. 3 of P.D. No. 1921 (1984)"
+    },
+    {
+      "articles": [
+        207
+      ],
+      "law": "PD 1921",
+      "note": "as amended by Sec. 5 of P.D. No. 1921 (1984)"
+    },
+    {
+      "articles": [
+        253
+      ],
+      "law": "BP 70",
+      "note": "as amended by B.P. Blg. 70 (1980)"
+    },
+    {
+      "articles": [
+        257
+      ],
+      "law": "BP 70",
+      "note": "as amended by B.P. Blg. 70 (1980)"
+    },
+    {
+      "articles": [
+        303
+      ],
+      "law": "BP 70",
+      "note": "as amended by Sec. 3 of B.P. Blg. 70 (1980)"
+    },
+    {
+      "articles": [
+        259
+      ],
+      "law": "BP 130",
+      "note": "as amended by Sec. 6 of B.P. Blg. 130 (1981)"
+    },
+    {
+      "articles": [
+        260
+      ],
+      "law": "BP 130",
+      "note": "as amended by B.P. Blg. 130 (1981)"
+    },
+    {
+      "articles": [
+        266
+      ],
+      "law": "BP 227",
+      "note": "as amended by Sec. 4 of B.P. Blg. 227 (1982)"
+    },
+    {
+      "articles": [
+        60,
+        61
+      ],
+      "law": "EO 111",
+      "note": "as amended by Sec. 1 of E.O. No. 111 (1986)"
+    },
+    {
+      "articles": [
+        254
+      ],
+      "law": "EO 111",
+      "note": "as amended by E.O. No. 111 (1986)"
+    },
+    {
+      "articles": [
+        279
+      ],
+      "law": "EO 111",
+      "note": "as amended in part by E.O. No. 111 (1986)"
+    },
+    {
+      "articles": [
+        182
+      ],
+      "law": "EO 126",
+      "note": "as amended by Sec. 19 (c) of E.O. No. 126 (1987)"
+    },
+    {
+      "articles": [
+        173
+      ],
+      "law": "EO 179",
+      "note": "as amended in part by E.O. No. 179 (1987)"
+    },
+    {
+      "articles": [
+        197
+      ],
+      "law": "EO 179",
+      "note": "as amended by Sec. 2 of E.O. No. 179 (1987)"
+    },
+    {
+      "articles": [
+        200
+      ],
+      "law": "EO 179",
+      "note": "as amended in part by Sec. 3 of E.O. No. 179 (1987)"
+    },
+    {
+      "articles": [
+        94
+      ],
+      "law": "EO 203",
+      "note": "as amended by E.O. No. 203 (1987)"
+    },
+    {
+      "articles": [
+        99
+      ],
+      "law": "RA 6727",
+      "note": "as amended by Sec. 3 of R.A. No. 6727 (1989)"
+    },
+    {
+      "articles": [
+        120,
+        121,
+        122,
+        123,
+        124,
+        126,
+        127
+      ],
+      "law": "RA 6727",
+      "note": "as inserted by R.A. No. 6727 (1989)"
+    },
+    {
+      "articles": [
+        110
+      ],
+      "law": "RA 6715",
+      "note": "as amended by Sec. 1 of R.A. No. 6715 (1989)"
+    },
+    {
+      "articles": [
+        129
+      ],
+      "law": "RA 6715",
+      "note": "as amended by Sec. 2 of R.A. No. 6715 (1989)"
+    },
+    {
+      "articles": [
+        218
+      ],
+      "law": "RA 6715",
+      "note": "as amended by Sec. 3 of R.A. No. 6715 (1989)"
+    },
+    {
+      "articles": [
+        219
+      ],
+      "law": "RA 6715",
+      "note": "as amended by Sec. 4 of R.A. No. 6715 (1989)"
+    },
+    {
+      "articles": [
+        224
+      ],
+      "law": "RA 6715",
+      "note": "as amended by Sec. 9 of R.A. No. 6715 (1989)"
+    },
+    {
+      "articles": [
+        225
+      ],
+      "law": "RA 6715",
+      "note": "as amended in part by Sec. 10 of R.A. No. 6715 (1989)"
+    },
+    {
+      "articles": [
+        227
+      ],
+      "law": "RA 6715",
+      "note": "as amended by Sec. 11 of R.A. No. 6715 (1989)"
+    },
+    {
+      "articles": [
+        229
+      ],
+      "law": "RA 6715",
+      "note": "as amended by Sec. 12 of R.A. No. 6715 (1989)"
+    },
+    {
+      "articles": [
+        230
+      ],
+      "law": "RA 6715",
+      "note": "as amended by Sec. 13 of R.A. No. 6715 (1989)"
+    },
+    {
+      "articles": [
+        232
+      ],
+      "law": "RA 6715",
+      "note": "as amended by Sec. 14 of R.A. No. 6715 (1989)"
+    },
+    {
+      "articles": [
+        236,
+        237,
+        238
+      ],
+      "law": "RA 6715",
+      "note": "as amended by Sec. 15 of R.A. No. 6715 (1989)"
+    },
+    {
+      "articles": [
+        250
+      ],
+      "law": "RA 6715",
+      "note": "as amended in part by Sec. 16 of R.A. No. 6715 (1989)"
+    },
+    {
+      "articles": [
+        251
+      ],
+      "law": "RA 6715",
+      "note": "as amended by Sec. 17 of R.A. No. 6715 (1989)"
+    },
+    {
+      "articles": [
+        258
+      ],
+      "law": "RA 6715",
+      "note": "as amended in part by Sec. 19 of R.A. No. 6715 (1989)"
+    },
+    {
+      "articles": [
+        261
+      ],
+      "law": "RA 6715",
+      "note": "as amended by Sec. 20 of R.A. No. 6715 (1989)"
+    },
+    {
+      "articles": [
+        265
+      ],
+      "law": "RA 6715",
+      "note": "as inserted by Sec. 21 of R.A. No. 6715 (1989)"
+    },
+    {
+      "articles": [
+        267
+      ],
+      "law": "RA 6715",
+      "note": "as amended by Sec. 22 of R.A. No. 6715 (1989)"
+    },
+    {
+      "articles": [
+        272
+      ],
+      "law": "RA 6715",
+      "note": "as amended by Sec. 25 of R.A. No. 6715 (1989)"
+    },
+    {
+      "articles": [
+        273,
+        274,
+        275,
+        276,
+        277
+      ],
+      "law": "RA 6715",
+      "note": "as inserted by R.A. No. 6715 (1989)"
+    },
+    {
+      "articles": [
+        278
+      ],
+      "law": "RA 6715",
+      "note": "as amended in part by Sec. 27 of R.A. No. 6715 (1989)"
+    },
+    {
+      "articles": [
+        280
+      ],
+      "law": "RA 6715",
+      "note": "as inserted by Sec. 28 of R.A. No. 6715 (1989)"
+    },
+    {
+      "articles": [
+        284
+      ],
+      "law": "RA 6715",
+      "note": "as amended by Sec. 29 of R.A. No. 6715 (1989)"
+    },
+    {
+      "articles": [
+        287
+      ],
+      "law": "RA 6715",
+      "note": "as amended in part by Sec. 30 of R.A. No. 6715 (1989)"
+    },
+    {
+      "articles": [
+        289
+      ],
+      "law": "RA 6715",
+      "note": "as amended by Sec. 31 of R.A. No. 6715 (1989)"
+    },
+    {
+      "articles": [
+        292
+      ],
+      "law": "RA 6715",
+      "note": "as amended in part by Sec. 33 of R.A. No. 6715 (1989)"
+    },
+    {
+      "articles": [
+        294
+      ],
+      "law": "RA 6715",
+      "note": "as amended by Sec. 34 of R.A. No. 6715 (1989)"
+    },
+    {
+      "articles": [
+        133
+      ],
+      "law": "RA 6725",
+      "note": "as amended by Sec. 1 of R.A. No. 6725 (1989)"
+    },
+    {
+      "articles": [
+        141
+      ],
+      "law": "RA 7655",
+      "note": "as amended by R.A. No. 7655 (1993)"
+    },
+    {
+      "articles": [
+        128
+      ],
+      "law": "RA 7730",
+      "note": "as amended in part by R.A. No. 7730 (1994)"
+    },
+    {
+      "articles": [
+        23
+      ],
+      "law": "RA 8042",
+      "note": "as amended by Sec. 32 of R.A. No. 8042 (1995)"
+    },
+    {
+      "articles": [
+        221
+      ],
+      "law": "RA 9347",
+      "note": "as amended by Sec. 2 of R.A. No. 9347 (2006)"
+    },
+    {
+      "articles": [
+        223
+      ],
+      "law": "RA 9347",
+      "note": "as amended by Sec. 4 of R.A. No. 9347 (2006)"
+    },
+    {
+      "articles": [
+        240
+      ],
+      "law": "RA 9481",
+      "note": "as amended by Sec. 1 of R.A. No. 9481 (2007)"
+    },
+    {
+      "articles": [
+        241
+      ],
+      "law": "RA 9481",
+      "note": "as inserted by Sec. 2 of R.A. No. 9481 (2007)"
+    },
+    {
+      "articles": [
+        245
+      ],
+      "law": "RA 9481",
+      "note": "as amended by Sec. 3 of R.A. No. 9481 (2007)"
+    },
+    {
+      "articles": [
+        246
+      ],
+      "law": "RA 9481",
+      "note": "as inserted by Sec. 4 of R.A. No. 9481 (2007)"
+    },
+    {
+      "articles": [
+        247
+      ],
+      "law": "RA 9481",
+      "note": "as amended by Sec. 5 of R.A. No. 9481 (2007)"
+    },
+    {
+      "articles": [
+        248
+      ],
+      "law": "RA 9481",
+      "note": "as inserted by Sec. 6 of R.A. No. 9481 (2007)"
+    },
+    {
+      "articles": [
+        252
+      ],
+      "law": "RA 9481",
+      "note": "as amended by Sec. 7 of R.A. No. 9481 (2007)"
+    },
+    {
+      "articles": [
+        255
+      ],
+      "law": "RA 9481",
+      "note": "as amended by Sec. 8 of R.A. No. 9481 (2007)"
+    },
+    {
+      "articles": [
+        256
+      ],
+      "law": "RA 9481",
+      "note": "as inserted by Sec. 9 of R.A. No. 9481 (2007)"
+    },
+    {
+      "articles": [
+        268
+      ],
+      "law": "RA 9481",
+      "note": "as amended by Sec. 10 of R.A. No. 9481 (2007)"
+    },
+    {
+      "articles": [
+        269
+      ],
+      "law": "RA 9481",
+      "note": "as amended by Sec. 11 of R.A. No. 9481 (2007)"
+    },
+    {
+      "articles": [
+        271
+      ],
+      "law": "RA 9481",
+      "note": "as inserted by Sec. 12 of R.A. No. 9481 (2007)"
+    },
+    {
+      "articles": [
+        154,
+        155,
+        156,
+        157,
+        158,
+        159,
+        160,
+        161
+      ],
+      "law": "RA 10151",
+      "note": "as inserted by R.A. No. 10151 (2011)"
+    },
+    {
+      "articles": [
+        290
+      ],
+      "law": "RA 10395",
+      "note": "as amended by Sec. 1 of R.A. No. 10395 (2013)"
+    },
+    {
+      "articles": [
+        234
+      ],
+      "law": "RA 10396",
+      "note": "as inserted by Sec. 1 of R.A. No. 10396 (2013)"
+    },
+    {
+      "articles": [
+        220,
+        222
+      ],
+      "law": "RA 10741",
+      "note": "as amended by Sec. 1 of R.A. No. 10741 (2016)"
+    },
+    {
+      "articles": [
+        302
+      ],
+      "law": "RA 10789",
+      "note": "as amended by R.A. No. 10789 (2016)"
+    },
+    {
+      "articles": [
+        96
+      ],
+      "law": "RA 11360",
+      "note": "as amended by R.A. No. 11360 (2019)"
+    }
+  ],
+  "repealed": [
+    {
+      "articles": [
+        57,
+        58,
+        59,
+        60,
+        61,
+        62,
+        63,
+        64,
+        65,
+        66,
+        67,
+        68,
+        69,
+        70,
+        71,
+        72,
+        73,
+        74,
+        75,
+        76,
+        77
+      ],
+      "law": "RA 12063",
+      "section": "36"
+    },
+    {
+      "articles": [
+        139,
+        140,
+        141,
+        142,
+        143,
+        144,
+        145,
+        146,
+        147,
+        148,
+        149,
+        150
+      ],
+      "law": "RA 10361",
+      "section": "44"
+    },
+    {
+      "former_articles": [
+        "130"
+      ],
+      "law": "RA 10151",
+      "section": "1"
+    },
+    {
+      "former_articles": [
+        "131"
+      ],
+      "law": "RA 10151",
+      "section": "2"
+    }
+  ],
+  "partly_repealed": [
+    {
+      "articles": [
+        210
+      ],
+      "law": "RA 12214",
+      "note": "Partly repealed by RA 12214 (approved 2025-05-29), Section 27(g): the tax exemption of the state insurance fund on capital gains no longer applies. That law calls this article 204, its former number."
+    }
+  ]
+}

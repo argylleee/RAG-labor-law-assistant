@@ -1,8 +1,10 @@
 import json
+from pathlib import Path
 
 import httpx
 import pytest
 
+from laborlaw.dole_pdf import body_text
 from laborlaw.llm import Reply
 
 
@@ -69,3 +71,11 @@ class SpyLLM:
 @pytest.fixture
 def spy_llm():
     return SpyLLM()
+
+
+@pytest.fixture(scope="session")
+def pdf_text():
+    pdf = Path("downloads/labor-code-2022.pdf")
+    if not pdf.exists():
+        pytest.skip("PDF is not in the repo")
+    return body_text(pdf)

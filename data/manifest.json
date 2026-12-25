@@ -1,0 +1,18 @@
+{
+  "status_checked_on": "2026-09-04",
+  "code_effective": "1974-11-01",
+  "sources": {
+    "dole": {
+      "file": "downloads/labor-code-2022.pdf",
+      "sha256": "d9abd6f8eb3fb329456e926aa46ce05fbfe75f562f8aa6a60e7f421de97295c6",
+      "title": "DOLE Labor Code, 2022 edition",
+      "url": "https://dole.gov.ph/labor-code-of-the-philippines-2/"
+    },
+    "lawphil": {
+      "file": "downloads/lawphil_pd442.html",
+      "sha256": "2fef435737784be00f536af28f711b02e68dbc677215513e37bc47ab1c4ad428",
+      "title": "Lawphil, Presidential Decree No. 442",
+      "url": "https://lawphil.net/statutes/presdecs/pd1974/pd_442_1974.html"
+    }
+  }
+}

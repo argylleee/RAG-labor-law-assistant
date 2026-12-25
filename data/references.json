@@ -1,0 +1,184 @@
+[
+  {
+    "article": 15,
+    "cites": "Article 223",
+    "resolves_to": [
+      "lc-229"
+    ],
+    "evidence": "Appeals to the Commission are the subject of current 229 (Appeal, formerly 223); current 223 is Salaries, Benefits and Emoluments. DOLE's footnote on the same sentence in Article 20 says 'Renumbered as Article 229'."
+  },
+  {
+    "article": 20,
+    "cites": "Article 223",
+    "resolves_to": [
+      "lc-229"
+    ],
+    "evidence": "DOLE footnote 20: 'Renumbered as Article 229.'"
+  },
+  {
+    "article": 38,
+    "cites": "Article 34",
+    "resolves_to": [
+      "lc-34"
+    ],
+    "evidence": "Current 34 is Prohibited Practices, the subject cited, and no article has 34 as a former number."
+  },
+  {
+    "article": 38,
+    "cites": "Article 39",
+    "resolves_to": [
+      "lc-39"
+    ],
+    "evidence": "Current 39 is Penalties, the subject cited, and no article has 39 as a former number."
+  },
+  {
+    "article": 41,
+    "cites": "Articles 289 and 290",
+    "resolves_to": [
+      "lc-303",
+      "lc-304"
+    ],
+    "evidence": "DOLE footnote 44: Arts. 289 and 290 became 288 and 289 under E.O. 111 and are now 303 and 304."
+  },
+  {
+    "article": 128,
+    "cites": "Articles 129 and 217",
+    "resolves_to": [
+      "lc-129",
+      "lc-224"
+    ],
+    "evidence": "Article 129 is Recovery of Wages and was not renumbered. DOLE footnote 99 on 217: 'Renumbered as Article 224.'"
+  },
+  {
+    "article": 129,
+    "cites": "Article 223",
+    "resolves_to": [
+      "lc-229"
+    ],
+    "evidence": "DOLE footnote 102: 'Renumbered as Article 229.'"
+  },
+  {
+    "article": 133,
+    "cites": "Articles 288 and 289",
+    "resolves_to": [
+      "lc-303",
+      "lc-304"
+    ],
+    "evidence": "DOLE footnote 108 says these were renumbered as Arts. 303 and 304 (it prints '288 and 299', a typo). Current 303 is Penalties and 304 is who is liable; current 288 and 289 are about studies and visitorial power."
+  },
+  {
+    "article": 183,
+    "cites": "Article 190",
+    "resolves_to": [
+      "lc-196"
+    ],
+    "evidence": "DOLE footnote 156: 'Renumbered as Article 196.'"
+  },
+  {
+    "article": 200,
+    "cites": "Article 167",
+    "resolves_to": [
+      "lc-173"
+    ],
+    "evidence": "DOLE footnote 169: 'Renumbered as Article 173.'"
+  },
+  {
+    "article": 224,
+    "cites": "Article 264",
+    "resolves_to": [
+      "lc-279"
+    ],
+    "evidence": "DOLE footnote 185: 'Renumbered as Article 279.'"
+  },
+  {
+    "article": 238,
+    "cites": "Articles 253, 253-A and 256",
+    "resolves_to": [
+      "lc-264",
+      "lc-265",
+      "lc-268"
+    ],
+    "evidence": "DOLE footnote 200: 'Renumbered as Articles 264, 265, and 268, respectively.'"
+  },
+  {
+    "article": 244,
+    "cites": "Article 238",
+    "resolves_to": [],
+    "evidence": "The cited Article 238 was the registration of federations, which E.O. 111 repealed (DOLE footnote 203: the phrase is inoperative). Neither current 238 (certification election) nor former 238, now 245 (cancellation of registration), is meant, so nothing is linked."
+  },
+  {
+    "article": 245,
+    "cites": "Article 239",
+    "resolves_to": [
+      "lc-247"
+    ],
+    "evidence": "DOLE footnote 205: 'Renumbered as Article 247.'"
+  },
+  {
+    "article": 257,
+    "cites": "Article 264",
+    "resolves_to": [
+      "lc-279"
+    ],
+    "evidence": "DOLE footnote 217: 'Article 264 has been renumbered as Article 279.'"
+  },
+  {
+    "article": 258,
+    "cites": "Articles 263 and 264",
+    "resolves_to": [
+      "lc-278",
+      "lc-279"
+    ],
+    "evidence": "DOLE footnote 219: 'Renumbered as Articles 278 and 279, respectively.'"
+  },
+  {
+    "article": 259,
+    "cites": "Article 242",
+    "resolves_to": [
+      "lc-250"
+    ],
+    "evidence": "DOLE footnote 222: this means Article 241, paragraph (o), renumbered as Article 250, paragraph (o)."
+  },
+  {
+    "article": 266,
+    "cites": "Articles 218 and 264",
+    "resolves_to": [
+      "lc-225",
+      "lc-279"
+    ],
+    "evidence": "DOLE footnote 229: 'Renumbered as Articles 225 and 279, respectively.'"
+  },
+  {
+    "article": 287,
+    "cites": "Article 264",
+    "resolves_to": [
+      "lc-279"
+    ],
+    "evidence": "DOLE footnote 245: 'Renumbered as Article 279.'"
+  },
+  {
+    "article": 292,
+    "cites": "Article 283",
+    "resolves_to": [
+      "lc-298"
+    ],
+    "evidence": "DOLE footnote 250: 'Renumbered as Article 298.'"
+  },
+  {
+    "article": 302,
+    "cites": "Article 288",
+    "resolves_to": [
+      "lc-303"
+    ],
+    "evidence": "The text cites penal provisions: former 288, now 303, is Penalties, while current 288 is Study of Labor-Management Relations."
+  },
+  {
+    "article": 310,
+    "cites": "Articles 17 and 20",
+    "resolves_to": [
+      "lc-17",
+      "lc-20"
+    ],
+    "evidence": "Current 17 and 20 are the Overseas Employment Development Board and the National Seamen Board, the bodies named; neither number is a former number."
+  }
+]

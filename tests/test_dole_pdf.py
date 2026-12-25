@@ -8,7 +8,6 @@ from pypdf import PdfReader
 from laborlaw.dole_pdf import (
     RawArticle,
     apply_corrections,
-    body_text,
     build_vocabulary,
     page_fragments,
     repair_words,
@@ -87,13 +86,6 @@ def test_correction_must_match_exactly_once(number, find):
     entry = {"article": number, "find": find, "replace": ""}
     with pytest.raises(ValueError):
         apply_corrections([RawArticle(1, None, "t", "a a b")], [entry])
-
-
-@pytest.fixture(scope="session")
-def pdf_text():
-    if not DOLE_PDF.exists():
-        pytest.skip("PDF is not in the repo")
-    return body_text(DOLE_PDF)
 
 
 def test_real_pdf(pdf_text):

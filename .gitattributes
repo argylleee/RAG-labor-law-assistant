@@ -1,0 +1,2 @@
+# provisions.json must be byte for byte what ingest writes
+data/*.json text eol=lf
