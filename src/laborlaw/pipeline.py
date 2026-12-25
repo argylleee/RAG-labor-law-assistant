@@ -32,13 +32,16 @@ UNCITED = "No written answer is shown because it did not pass the citation check
 # How a message without a written answer ends, with and without law to show.
 MATCHING = "Here is the law that matches your question."
 NONE_FOUND = "No matching article was found. Try again later, or ask in English."
+# After a minute limit the message already says when to try again.
+NONE_FOUND_YET = "No matching article was found. Asking in English may help."
 
 MAX_ARTICLES = 10
 # Atomic, so that "30 days" cannot be read as article 3 nor "1,000" as article 1.
 NUMBER = (
-    r"(?>(?:\d(?:,\d{3})+|\d{1,6})(?:-[a-z](?![a-z]))?)(?![a-z0-9]|\.\d)"
+    r"(?>(?:\d{1,2}(?:,\d{3})+|\d{3}(?:,000)+|\d{1,6})(?:-[a-z](?![a-z]))?)(?![a-z0-9]|\.\d)"
     r"(?![\s-]*(?:(?:calendar|working|na)\s+)?"
-    r"(?:%|(?:days?|months?|years?|pesos?|percent|araw|buwan|taon)(?![a-z])))"
+    r"(?:%|php(?![a-z])(?!\s*\d)|(?:days?|months?|mos?|years?|yrs?|weeks?|hours?|times|pesos?|percent"
+    r"|araw|oras|linggo|linggong|buwan|buwang|taon|taong|beses)(?![a-z])))"
 )
 PREFIX = r"(?:(?:no\b\.?|number|bilang|#)\s*)?"
 RANGE = rf"{PREFIX}({NUMBER})(?:\s*(?:-|\u2013|\u2014|to|hanggang)\s*{PREFIX}({NUMBER}))?"
@@ -145,6 +148,7 @@ def _search(searcher: Searcher, queries: list[str], day: date) -> tuple[Hit, ...
 
 def _without_answer(error: LimitReached | ModelError, hits: tuple[Hit, ...], day: date) -> Outcome:
     log.warning("no written answer: %s", error)  # these messages hold no visitor text
+    none_found = NONE_FOUND
     if isinstance(error, ModelError):
         reason = UNAVAILABLE
     elif error.daily:
@@ -152,7 +156,8 @@ def _without_answer(error: LimitReached | ModelError, hits: tuple[Hit, ...], day
     else:
         seconds = max(1, math.ceil(error.retry_after))
         reason = f"Please try again in {seconds} second{'' if seconds == 1 else 's'}."
-    message = f"{reason} {MATCHING if hits else NONE_FOUND}"
+        none_found = NONE_FOUND_YET
+    message = f"{reason} {MATCHING if hits else none_found}"
     return Outcome(Kind.PROVISIONS, message, hits=hits, event_date=day)
 
 

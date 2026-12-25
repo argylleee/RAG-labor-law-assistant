@@ -242,7 +242,6 @@ BOTH = ["lc-282", "lc-297"]  # 282 now, and the article that was 282 before
         ("artikulo 282 at 297", ["282", "297"]),
         ("mga artikulo 282 o 297", ["282", "297"]),
         ("Articles 282, 297, and 298", ["282", "297", "298"]),
-        ("Articles 282,297", ["282", "297"]),
         ("Articles 282-284", ["282", "283", "284"]),
         ("Articles 282 \u2013 284", ["282", "283", "284"]),
         ("Articles 282 to 284", ["282", "283", "284"]),
@@ -260,6 +259,32 @@ BOTH = ["lc-282", "lc-297"]  # 282 now, and the article that was 282 before
         ("Article 297, 50%", ["297"]),
         ("Article 297, 50 percent", ["297"]),
         ("Article 297 and 1.5 times", ["297"]),
+        ("Article 297 at 5 taong serbisyo", ["297"]),
+        ("Article 297 at 3 buwang sahod", ["297"]),
+        ("Article 297 at 2 linggo", ["297"]),
+        ("Article 297 at 2 linggong sahod", ["297"]),
+        ("Article 297 and 1 week", ["297"]),
+        ("Article 297 and 2 weeks", ["297"]),
+        ("Article 297 and 1 hour", ["297"]),
+        ("Article 297 and 8 hours", ["297"]),
+        ("Article 297 and 1 mo", ["297"]),
+        ("Article 297 and 6 mos", ["297"]),
+        ("Article 297 and 1 yr", ["297"]),
+        ("Article 297 and 5 yrs", ["297"]),
+        ("Article 297 and 500 php", ["297"]),
+        ("Article 297 at 3 beses", ["297"]),
+        ("Article 297 and 3 times", ["297"]),
+        ("Article 297 at 8 oras", ["297"]),
+        ("Article 297 and P500", ["297"]),
+        ("Article 297 and PHP 500", ["297"]),
+        ("Article 297 and \u20b1500", ["297"]),
+        ("Article 297 PHP 500", ["297"]),
+        ("Article 297 and 10,000 pesos", ["297"]),
+        ("Article 297 and 12,000 pesos", ["297"]),
+        ("Article 297 and 100,000 pesos", ["297"]),
+        ("Article 297 and 1,250,000 pesos", ["297"]),
+        ("Article 297, 10,000 pesos separation pay", ["297"]),
+        ("Articles 282,297", ["282", "297"]),
     ],
 )
 def test_article_numbers_in_one_question(searcher, question, numbers):
@@ -308,6 +333,18 @@ def test_unknown_article_number_is_declined(searcher):
     outcome = run(searcher, llm, "What does Article 999 say?")
     assert (outcome.kind, llm.calls) == (Kind.DECLINED, 1)
     assert outcome.message == "This app has no Labor Code article numbered 999."
+
+
+@pytest.mark.parametrize("amount", ["10,000", "12,000", "100,000", "1,250,000"])
+def test_a_large_amount_is_one_number(searcher, amount):
+    number = amount.replace(",", "")
+    missing = f"This app has no Labor Code article numbered {number}."
+    llm = FakeLLM(facts(topic="article_lookup"))
+    assert run(searcher, llm, f"Article {amount}").message == missing
+    llm = FakeLLM(facts(topic="article_lookup"))
+    outcome = run(searcher, llm, f"Article 297 and {amount} salary")
+    assert ids(outcome.articles) == ids(searcher.lookup_article("297"))
+    assert outcome.message == missing
 
 
 def test_article_1000_is_not_article_1(searcher):
@@ -387,7 +424,9 @@ def test_unavailable_model_still_shows_the_law(searcher, caplog, error, reason, 
 def test_message_without_hits_promises_no_law(searcher, error, reason):
     outcome = run(searcher, FakeLLM(error), "zzzz")
     assert (outcome.kind, outcome.hits) == (Kind.PROVISIONS, ())
-    assert outcome.message == f"{reason} {NONE_FOUND}"
+    minute = isinstance(error, LimitReached) and not error.daily
+    ending = "No matching article was found. Asking in English may help." if minute else NONE_FOUND
+    assert outcome.message == f"{reason} {ending}"
 
 
 @pytest.mark.parametrize(
