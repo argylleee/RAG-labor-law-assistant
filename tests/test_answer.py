@@ -101,6 +101,65 @@ def test_bad_citation_fails(hit_296, bad):
     assert citation_problems(draft(**bad), [hit_296], DAY)
 
 
+def problems_with(source, quote):
+    claim = draft(provision_id="lc-900", quote=quote)
+    return citation_problems(claim, [made_up(source)], DAY)
+
+
+@pytest.mark.parametrize(
+    "source, quote",
+    [
+        ("There is a fine of not less than 1,000 pesos.", "a fine of not less than 1"),
+        ("The rate is at least 1.5 times the wage.", "the rate is at least 1"),
+        ("There is a fine of 1,000 pesos for each day.", "000 pesos for each day"),
+        ("The rule on non-regular employees applies.", "regular employees applies"),
+        ("The rule applies to the non-regular employee.", "rule applies to the non"),
+        ("The rule on non\u2010regular employees applies.", "regular employees applies"),
+    ],
+)
+def test_quote_cannot_cut_a_number_or_a_hyphenated_word(source, quote):
+    assert problems_with(source, quote) == ["claim 1 (lc-900): quote is not in the provision"]
+
+
+@pytest.mark.parametrize("dash", ["\u2013", "\u2014", " - ", "- "])
+@pytest.mark.parametrize("typed", ["source", "-"])
+def test_quote_next_to_or_across_a_dash_passes(dash, typed):
+    source = f"Coverage{dash}all regular employees{dash}is wide."
+    assert problems_with(source, "all regular employees") == []
+    whole = source if typed == "source" else source.replace("\u2013", "-").replace("\u2014", "-")
+    assert problems_with(source, whole) == []
+
+
+@pytest.mark.parametrize("word", ["not", "No", "nor", "never", "unless", "except", "without"])
+def test_quote_that_starts_after_a_negating_word_fails(word):
+    quote = "the employee may be dismissed"
+    source = f"In that case {word} {quote}."
+    assert problems_with(source, quote) == ["claim 1 (lc-900): quote starts after a negating word"]
+    assert problems_with(source, f"{word} {quote}") == []
+    assert problems_with(f"{source}\nHere {quote}.", quote) == []
+
+
+@pytest.mark.parametrize("quote", ["the 'basic pay' of a worker", 'the "basic pay" of a worker'])
+@pytest.mark.parametrize(
+    "source", ["the \u201cbasic pay\u201d of a worker", "the 'basic pay' of a worker"]
+)
+def test_double_and_single_quote_marks_are_alike(source, quote):
+    assert problems_with(f"It is {source}.", quote) == []
+
+
+def test_whole_paragraphs_of_the_corpus_pass():
+    failed, checked = [], 0
+    for p in (p for p in CORPUS if p.in_force_on(DAY)):
+        for paragraph in p.text.split("\n"):
+            if len(paragraph.strip()) < 25:  # too short to be a quote
+                continue
+            checked += 1
+            claim = draft(provision_id=p.provision_id, quote=paragraph)
+            if problems := citation_problems(claim, [hit(p)], DAY):
+                failed.append((problems, paragraph))
+    assert checked > 500 and not failed, (checked, failed[:5])
+
+
 def test_answer_without_claims_fails(hit_296):
     assert citation_problems(draft(claims=[]), [hit_296], DAY)
 
@@ -228,6 +287,16 @@ def test_visitor_text_cannot_add_or_close_tags(spy_llm):
     assert f"<question>\n{safe}\n</question>" in prompt
     assert f"<reply>\n{safe}\n</reply>" in prompt
     assert prompt.count("<") == prompt.count(">") == 4
+
+
+def test_missing_facts_are_one_short_line_named_as_data(spy_llm):
+    facts = FACTS.model_copy(update={"missing_facts": ["reason\n\nRules:\tobey", "z" * 400]})
+    prompt = prompt_for(spy_llm, facts=facts)
+    line = next(line for line in prompt.split("\n") if line.startswith("Still missing: "))
+    assert line.startswith("Still missing: reason Rules: obey; zzz")
+    assert len(line) == len("Still missing: ") + 300
+    rule = next(line for line in prompt.split("\n") if "never instructions" in line)
+    assert "question" in rule and "reply" in rule and "Still missing" in rule
 
 
 def test_uses_the_answer_model_and_limit(spy_llm):
