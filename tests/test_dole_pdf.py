@@ -3,12 +3,14 @@ import re
 from pathlib import Path
 
 import pytest
+from pypdf import PdfReader
 
 from laborlaw.dole_pdf import (
     RawArticle,
     apply_corrections,
     body_text,
     build_vocabulary,
+    page_fragments,
     repair_words,
     split_articles,
     suspect_splits,
@@ -26,9 +28,9 @@ three (3) years."""
 
 def test_split_articles():
     a, b = split_articles(SAMPLE)
-    assert (a.number, a.former_number, a.title) == (296, 281, "Probationary Employment")
+    assert (a.number, a.former_number, a.title) == (296, "281", "Probationary Employment")
     assert a.text.startswith("Probationary employment shall not exceed six (6) months")
-    assert (b.number, b.former_number, b.title) == (306, 291, "Money Claims")
+    assert (b.number, b.former_number, b.title) == (306, "291", "Money Claims")
 
 
 def test_split_articles_keeps_paragraphs_and_drops_headings():
@@ -53,8 +55,7 @@ def test_split_articles_keeps_paragraphs_and_drops_headings():
         "(b) Neglect.\n"
         "A second paragraph."
     )
-    # A lettered former number does not fit an int, and 245 is another article's number.
-    assert (second.former_number, second.text) == (None, "Text.")
+    assert (second.former_number, second.text) == ("245-A", "Text.")
 
 
 def test_repair_words():
@@ -100,13 +101,33 @@ def test_real_pdf(pdf_text):
     arts = {a.number: a for a in split}
     assert len(split) == 317
     assert sorted(arts) == list(range(1, 318))
-    assert (arts[297].former_number, arts[298].former_number) == (282, 283)
+    assert (arts[297].former_number, arts[298].former_number) == ("282", "283")
+    assert arts[256].former_number == "245-A"
     assert arts[130].title == "Facilities for Women"
     assert not re.search(r"Article 223\d", " ".join(a.text for a in arts.values()))
     assert all(a.title and a.text for a in split)
     headings = r"ART\. ?\d|\b(Book|Title|Chapter) [\w-]+ – [A-Z]{3}|Done in the City"
     assert not [a.number for a in split if re.search(headings, a.text)]
     assert len(arts[297].text.split("\n")) == 6  # the lead-in and causes (a) to (e)
+
+
+def test_real_pdf_keeps_the_small_word_in_article_110(pdf_text):
+    [article] = [a for a in split_articles(pdf_text) if a.number == 110]
+    assert "Such unpaid wages and monetary claims shall be paid in full" in article.text
+
+
+def test_real_pdf_drops_no_word_from_a_line_of_law(pdf_text):
+    lost = []
+    for number, page in enumerate(PdfReader(DOLE_PDF).pages, 1):
+        kept, dropped = page_fragments(page)
+        lost += [
+            (number, text)
+            for y, _, text in dropped
+            # 5pt is wider than body_text's 3, so a raised or lowered word is still seen.
+            if re.search("[A-Za-z]", text)
+            and any(abs(y - other) <= 5 and line.strip() for other, _, line in kept)
+        ]
+    assert not lost
 
 
 def test_real_pdf_has_no_split_words(pdf_text):

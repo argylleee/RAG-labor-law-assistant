@@ -6,7 +6,7 @@ from collections.abc import Iterator
 from dataclasses import dataclass, replace
 from pathlib import Path
 
-from pypdf import PdfReader
+from pypdf import PageObject, PdfReader
 
 # Legal text is 9.5pt. Page numbers are 8, footnotes 5.5, footnote markers 6 and 3.5.
 MIN_SIZE, MAX_SIZE = 9, 16
@@ -24,29 +24,50 @@ LIST_ITEM = re.compile(r"\(?([a-z]{1,4}|\d{1,2})\) |\d\. ")
 @dataclass(frozen=True)
 class RawArticle:
     number: int
-    former_number: int | None  # None for lettered former numbers such as 245-A
+    former_number: str | None  # text, because some are lettered, such as "245-A"
     title: str
     text: str
 
 
+def page_fragments(page: PageObject) -> tuple[list[tuple], list[tuple]]:
+    """A page's (y, x, text) fragments: those kept as law, in content order, and those dropped."""
+    fragments: list[tuple] = []  # (size, y, x, text)
+
+    def visit(text, cm, tm, font, size):
+        text = text.replace("\n", "")
+        if text:
+            x = tm[4] * cm[0] + tm[5] * cm[2] + cm[4]
+            y = tm[4] * cm[1] + tm[5] * cm[3] + cm[5]
+            fragments.append((round(size * abs(tm[3] * cm[3]), 1), y, x, text))
+
+    page.extract_text(visitor_text=visit)
+    legal_ys = [
+        y for size, y, _, text in fragments if MIN_SIZE <= size <= MAX_SIZE and text.strip()
+    ]
+    kept: list[tuple] = []
+    dropped: list[tuple] = []
+    for size, y, x, text in fragments:
+        # Article 110 sets one word, "monetary", in 8pt in the middle of a line.
+        small_word = (
+            size < MIN_SIZE
+            and re.search("[A-Za-z]", text)
+            and any(abs(y - other) <= 3 for other in legal_ys)
+        )
+        keep = MIN_SIZE <= size <= MAX_SIZE or small_word
+        (kept if keep else dropped).append((y, x, text))
+    return kept, dropped
+
+
 def body_text(pdf: Path) -> str:
-    """The text set in legal-text sizes, one printed line per line, blank line between paragraphs."""
+    """The text set in legal-text sizes and any smaller word inside it, one printed line per line, blank line between paragraphs."""
     out: list[str] = []
     for page in PdfReader(pdf).pages:
         lines: list[list] = []  # [y, x, text]
-
-        def visit(text, cm, tm, font, size, lines=lines):
-            text = text.replace("\n", "")
-            if not text or not MIN_SIZE <= round(size * abs(tm[3] * cm[3]), 1) <= MAX_SIZE:
-                return
-            x = tm[4] * cm[0] + tm[5] * cm[2] + cm[4]
-            y = tm[4] * cm[1] + tm[5] * cm[3] + cm[5]
+        for y, x, text in page_fragments(page)[0]:
             if not lines or abs(lines[-1][0] - y) > 3:
                 lines.append([y, x, ""])
             # Fragments carry their own spaces. Adding more would split words.
             lines[-1][2] += text
-
-        page.extract_text(visitor_text=visit)
         lines = [line for line in lines if line[2].strip()]
         margin = min((x for _, x, _ in lines), default=0)
         previous_y = None
@@ -97,7 +118,7 @@ def split_articles(text: str) -> list[RawArticle]:
         articles.append(
             RawArticle(
                 number,
-                int(former) if former.isdigit() else None,
+                former or None,
                 " ".join(title.split()).rstrip(" ."),
                 body.strip(),
             )
