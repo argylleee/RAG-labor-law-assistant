@@ -3,6 +3,7 @@
 models/
 build/
 downloads/
+evals/results/
 *.pdf
 __pycache__/
 .pytest_cache/
