@@ -67,9 +67,11 @@ def test_labels_rest_on_the_law_of_that_day(questions, corpus):
     for q in questions:
         assert COVERAGE_START <= q.event_date <= retrieval.TODAY, q.id
         assert set(q.basis) == set(q.required), q.id
-        for provision_id, quote in q.basis.items():
-            assert len(quote) >= 20 and quote in corpus[provision_id].text, (q.id, provision_id)
+        for provision_id, quotes in q.basis.items():
             assert corpus[provision_id].in_force_on(q.event_date), (q.id, provision_id)
+            assert quotes, (q.id, provision_id)
+            for quote in quotes:
+                assert len(quote) >= 20 and quote in corpus[provision_id].text, (q.id, quote)
 
 
 def test_each_behavior_has_what_it_needs(questions):
@@ -105,22 +107,31 @@ def test_recall():
     assert recall({"a", "b"}, {"b", "c"}) == 0.5
 
 
-def last_setup(score, outdated=None):
-    return {"recall": {"all": {"questions": 25, "recall": score}}, "outdated": outdated or {}}
+def result(score, outdated=None, questions=("q-1", "q-2")):
+    first = {"recall": {"all": {"questions": 2, "recall": 0.1}}, "outdated": {"q-1": ["lc-9"]}}
+    last = {"recall": {"all": {"questions": 2, "recall": score}}, "outdated": outdated or {}}
+    return {"questions": list(questions), "setups": [first, last]}
 
 
 def test_check_fails_on_a_drop_over_three_points():
-    baseline = last_setup(0.90)
-    assert check(last_setup(0.88), baseline) == []
-    assert check(last_setup(0.87), baseline) == []  # exactly three points
-    assert check(last_setup(0.95), baseline) == []
-    [problem] = check(last_setup(0.86), baseline)
+    baseline = result(0.90)
+    assert check(result(0.88), baseline) == []
+    assert check(result(0.87), baseline) == []  # exactly three points
+    assert check(result(0.95), baseline) == []
+    [problem] = check(result(0.86), baseline)
     assert "0.86" in problem and "0.90" in problem
 
 
 def test_check_fails_when_outdated_law_passes_the_filter():
-    [problem] = check(last_setup(0.95, {"q-1": ["lc-131"]}), last_setup(0.90))
+    [problem] = check(result(0.95, {"q-1": ["lc-131"]}), result(0.90))
     assert "q-1" in problem and "lc-131" in problem
+
+
+def test_check_fails_when_the_questions_changed():
+    baseline = result(0.90)
+    assert check(result(0.90, questions=("q-2", "q-1")), baseline) == []
+    [problem] = check(result(0.90, questions=("q-1", "q-3")), baseline)
+    assert "q-2" in problem and "q-3" in problem and "q-1" not in problem
 
 
 # The command, with a small corpus and no model
@@ -177,7 +188,7 @@ def question(question_id, **changes):
         "event_date": "2025-01-01",
         "behavior": "answer",
         "required": ["lc-1"],
-        "basis": {"lc-1": "sick workers"},
+        "basis": {"lc-1": ["sick workers"]},
         "must_include": ["a"],
         "must_not": ["b"],
         "reviewed_by": "test",
@@ -258,18 +269,37 @@ def test_says_how_many_replies_are_missing_without_a_key(run, fake_groq, monkeyp
     assert fake_groq.calls == 1 and searcher.calls == []
 
 
+def test_an_excerpt_without_the_quote_is_a_miss(tmp_path):
+    rules = [" ".join([word] * 150) for word in ("uniform", "holiday", "insurance", "overtime")]
+    law = provision("lc-9", "\n".join(rules))
+    build_index([law], None, tmp_path / "index")
+    searcher = Searcher(tmp_path / "index", None)
+    [hit] = searcher.search(["holiday"], date(2025, 1, 1))
+    assert "holiday" in hit.excerpt and "overtime" not in hit.excerpt
+
+    def missed(*quotes):
+        line = question("q-1", required=["lc-9"], basis={"lc-9": list(quotes)})
+        [q] = load_questions(write(tmp_path / "q.jsonl", [line]))
+        return retrieval.evaluate(searcher, [q], {"q-1": ["holiday"]})["setups"][-1]["missed"]
+
+    assert missed("holiday holiday") == {}
+    assert missed("holiday holiday", "overtime overtime") == {"q-1": ["lc-9"]}
+
+
 def test_scores_the_four_setups_in_order(run, fake_groq, capsys):
+    both = {"required": ["lc-1", "lc-2"], "basis": {"lc-1": ["sick"], "lc-2": ["closing"]}}
     lines = [
-        question("q-1"),
-        question("q-2", language="taglish", type="multiple", required=["lc-1", "lc-2"]),
-        question("q-3", required=[], behavior="declined"),
+        question("q-1", pair="p"),
+        question("q-2", pair="p", language="taglish", type="multiple", **both),
+        question("q-3", required=[], basis={}, behavior="declined"),
         question("q-4", behavior="article"),
+        question("q-5"),
     ]
     searcher = FakeSearcher("lc-1", "lc-3")
     assert run(searcher=searcher, questions=lines) == 0
 
-    # q-3 needs no law, and the app looks q-4 up by its number instead of searching.
-    assert fake_groq.calls == 2
+    # q-3 needs no law, and q-4 is looked up by its number.
+    assert fake_groq.calls == 3
     assert searcher.calls[0][0] == ["question q-1", "termination due to disease"]
     assert {day for _, day, _ in searcher.calls} == {date(2025, 1, 1)}
     assert [options for queries, _, options in searcher.calls if "question q-1" in queries] == [
@@ -279,21 +309,26 @@ def test_scores_the_four_setups_in_order(run, fake_groq, capsys):
         SearchOptions(vectors=True, keywords=True, date_filter=True, references=True),
     ]
 
-    setups = json.loads(run.results.read_text(encoding="utf-8"))["setups"]
+    saved = json.loads(run.results.read_text(encoding="utf-8"))
+    assert saved["questions"] == ["q-1", "q-2", "q-5"]
+    setups = saved["setups"]
     assert len(setups) == 4
     assert setups[-1]["recall"] == {
-        "all": {"questions": 2, "recall": 2 / 3},  # a share of provisions, not of questions
-        "single": {"questions": 1, "recall": 1.0},
+        "all": {"questions": 3, "recall": 0.75},  # a share of provisions, not of questions
+        "single": {"questions": 2, "recall": 1.0},
         "multiple": {"questions": 1, "recall": 0.5},
-        "english": {"questions": 1, "recall": 1.0},
+        "english": {"questions": 2, "recall": 1.0},
         "taglish": {"questions": 1, "recall": 0.5},
+        "paired english": {"questions": 1, "recall": 1.0},
+        "paired taglish": {"questions": 1, "recall": 0.5},
     }
     assert setups[-1]["missed"] == {"q-2": ["lc-2"]}
-    assert setups[-1]["outdated"] == {"q-1": ["lc-3"], "q-2": ["lc-3"]}
+    assert setups[-1]["outdated"] == {i: ["lc-3"] for i in ("q-1", "q-2", "q-5")}
 
     output = capsys.readouterr().out
     assert re.search(r"^multiple +1 +0\.50 +0\.50 +0\.50 +0\.50$", output, re.MULTILINE)
-    assert re.search(r"^outdated hits +2 +2 +2 +2 +2$", output, re.MULTILINE)
+    assert re.search(r"^paired taglish +1( +0\.50){4}$", output, re.MULTILINE)
+    assert re.search(r"^outdated hits +3 +3 +3 +3 +3$", output, re.MULTILINE)
     assert "q-2: lc-2" in output
 
 
@@ -330,6 +365,25 @@ def test_check_without_a_baseline(run, fake_groq, capsys):
     assert run("--check", searcher=searcher) == 1
     assert "baseline" in capsys.readouterr().out
     assert fake_groq.calls == 0 and searcher.calls == []
+
+
+def test_check_fails_when_a_question_was_added(run, capsys):
+    assert run(searcher=FakeSearcher("lc-1")) == 0
+    run.results.replace(run.baseline)
+    capsys.readouterr()
+    lines = [question("q-1"), question("q-2")]
+    assert run("--check", searcher=FakeSearcher("lc-1"), questions=lines) == 1
+    assert "q-2" in capsys.readouterr().out
+
+
+def test_stops_at_the_first_model_error_with_a_key(run, fake_groq, capsys):
+    fake_groq.status = 401
+    searcher = FakeSearcher("lc-1")
+    assert run(searcher=searcher, questions=[question("q-1"), question("q-2")]) == 1
+    output = capsys.readouterr().out
+    assert "AuthenticationError 401" in output and "q-1" in output
+    assert "GROQ_API_KEY" not in output and "test-key" not in output
+    assert fake_groq.calls == 1 and searcher.calls == []
 
 
 def test_refuses_an_index_without_vectors(run):

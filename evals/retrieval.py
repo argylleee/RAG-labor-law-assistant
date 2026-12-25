@@ -45,7 +45,7 @@ class Question(BaseModel):
     event_date: date
     behavior: Literal["answer", "follow_up", "declined", "article"]
     required: list[str]
-    basis: dict[str, str]  # required provision to the quote that supports the label
+    basis: dict[str, list[str]]  # required provision to the quotes that support the label
     must_include: list[str]
     must_not: list[str]
     note: str | None = None
@@ -73,28 +73,41 @@ def evaluate(searcher: Searcher, questions: list[Question], queries: dict[str, l
     for field in ("type", "language"):
         for value in dict.fromkeys(getattr(q, field) for q in questions):
             groups[value] = [q for q in questions if getattr(q, field) == value]
+    paired = [q for q in questions if q.pair]
+    for language in dict.fromkeys(q.language for q in paired):
+        groups[f"paired {language}"] = [q for q in paired if q.language == language]
 
     setups = []
     for name, options in SETUPS.items():
         found, missed, outdated = {}, {}, {}
         for q in questions:
-            hits = [h.provision for h in searcher.search(queries[q.id], q.event_date, options)]
-            found[q.id] = {p.provision_id for p in hits}
+            hits = searcher.search(queries[q.id], q.event_date, options)
+            # The excerpt of a long article can leave out the rule that the answer rests on.
+            found[q.id] = set()
+            for p in q.required:
+                text = "\n".join(h.excerpt for h in hits if h.provision.provision_id == p)
+                if text and all(quote in text for quote in q.basis[p]):
+                    found[q.id].add(p)
             if missing := sorted(set(q.required) - found[q.id]):
                 missed[q.id] = missing
-            if ended := [p.provision_id for p in hits if not p.in_force_on(q.event_date)]:
+            provisions = [hit.provision for hit in hits]
+            if ended := [p.provision_id for p in provisions if not p.in_force_on(q.event_date)]:
                 outdated[q.id] = ended
         scores = {group: _score(members, found) for group, members in groups.items()}
         setups.append({"name": name, "recall": scores, "missed": missed, "outdated": outdated})
-    return {"setups": setups}
+    return {"questions": [q.id for q in questions], "setups": setups}
 
 
-def check(last: dict, baseline: dict) -> list[str]:
-    """Reasons to fail. Both arguments are the last setup of a results file."""
+def check(result: dict, baseline: dict) -> list[str]:
+    """Reasons to fail. Compares the last setup of two results."""
     problems = []
+    if changed := set(result["questions"]) ^ set(baseline["questions"]):
+        ids = ", ".join(sorted(changed))
+        problems.append(f"The baseline was made with other questions. Added or removed: {ids}")
+    last, old = result["setups"][-1], baseline["setups"][-1]
     if last["outdated"]:
         problems.append(f"Law not in force on the event date was found: {last['outdated']}")
-    score, before = last["recall"]["all"]["recall"], baseline["recall"]["all"]["recall"]
+    score, before = last["recall"]["all"]["recall"], old["recall"]["all"]["recall"]
     if before - score > MAX_DROP + 1e-9:  # 0.90 - 0.87 is slightly over 0.03 in floating point
         problems.append(f"Recall fell from {before:.2f} to {score:.2f}")
     return problems
@@ -102,7 +115,7 @@ def check(last: dict, baseline: dict) -> list[str]:
 
 def _print(result: dict) -> None:
     setups = result["setups"]
-    row = "{:<14}{:>9}" + "{:>15}" * len(setups)
+    row = "{:<16}{:>9}" + "{:>15}" * len(setups)
     print(row.format("recall", "questions", *(s["name"] for s in setups)))
     for group, score in setups[-1]["recall"].items():
         scores = (f"{s['recall'][group]['recall']:.2f}" for s in setups)
@@ -152,10 +165,11 @@ def main(
         print(f"There is no baseline yet at {baseline}.")
         return 1
 
-    # The app looks an article up by its number, so searching for it would measure nothing.
+    # An article is looked up by its number (Searcher.lookup_article), which is not a search.
     scored = [q for q in all_questions if q.required and q.behavior != "article"]
-    llm = LLM(settings.groq_api_key(), cache_dir=cache_dir, http_client=http_client)
-    queries, failure = {}, None
+    key = settings.groq_api_key()
+    llm = LLM(key, cache_dir=cache_dir, http_client=http_client)
+    queries = {}
     for q in scored:
         while q.id not in queries:
             try:
@@ -167,14 +181,16 @@ def main(
                 print(f"Minute limit, waiting {limit.retry_after:g} s")
                 sleep(limit.retry_after)
             except ModelError as error:
-                failure = error
+                if key:
+                    print(f"{q.id}: the model gave no usable reply ({error}).")
+                    return 1
                 break
             else:
                 queries[q.id] = [q.question, facts.english_query]
-    if failure:
+    if missing := len(scored) - len(queries):
         print(
-            f"{len(scored) - len(queries)} of {len(scored)} questions have no saved reply "
-            f"({failure}). Set GROQ_API_KEY and run again to ask the model."
+            f"{missing} of {len(scored)} questions have no saved reply. "
+            "Set GROQ_API_KEY and run again to ask the model."
         )
         return 1
 
@@ -184,9 +200,7 @@ def main(
     _print(result)
     if not args.check:
         return 0
-    problems = check(
-        result["setups"][-1], json.loads(baseline.read_text(encoding="utf-8"))["setups"][-1]
-    )
+    problems = check(result, json.loads(baseline.read_text(encoding="utf-8")))
     print("\n" + "\n".join(problems or ["Check passed."]))
     return 1 if problems else 0
 
