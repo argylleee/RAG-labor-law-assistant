@@ -1,0 +1,12 @@
+.env
+.venv/
+models/
+build/
+downloads/
+*.pdf
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+*.egg-info/
+docs/superpowers/plans/
+.superpowers/
