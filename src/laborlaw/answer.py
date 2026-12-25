@@ -139,7 +139,7 @@ def _text_before(quote: str, texts: list[str]) -> list[str]:
     """For each place where the quote stands, the text that comes before it."""
     body = re.sub(rf"\\?{DASH}", lambda _: DASH, re.escape(quote))
     # Whole words and numbers only: "lawful" is not in "unlawful" or "non-lawful", nor "1" in "1.5".
-    pattern = rf"(?<!\w)(?<!\w-)(?<!\d[.,]){body}(?!-?\w)(?![.,]\d)"
+    pattern = rf"(?<!\w)(?<!\w-)(?<!\d[.,/]){body}(?!-?\w)(?![.,/]\d)"
     return [text[: found.start()] for text in texts for found in re.finditer(pattern, text)]
 
 

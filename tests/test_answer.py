@@ -115,6 +115,8 @@ def problems_with(source, quote):
         ("The rule on non-regular employees applies.", "regular employees applies"),
         ("The rule applies to the non-regular employee.", "rule applies to the non"),
         ("The rule on non\u2010regular employees applies.", "regular employees applies"),
+        ("It is one-twelfth (1/12) of the basic salary.", "It is one-twelfth (1"),
+        ("It is one-twelfth (1/12) of the 13th month pay.", "12) of the 13th month pay"),
     ],
 )
 def test_quote_cannot_cut_a_number_or_a_hyphenated_word(source, quote):
