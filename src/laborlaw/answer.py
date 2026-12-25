@@ -51,7 +51,7 @@ MARKS = str.maketrans(dict.fromkeys('"‘’‚‛′“”„‟″', "'") | di
 # Dashes stay apart from hyphens in the source, so that a quote may stop at one.
 DASH = "[-–—―−]"
 # A quote that starts right after one of these says the opposite of the law.
-NEGATION = re.compile(r"\b(not|no|nor|never|unless|except|without)[\s,'(]*$")
+NEGATION = re.compile(r"\b(not|no|nor|never|unless|except|without|cannot|neither)[\s,'(]*$")
 MIN_QUOTE_CHARS = 20
 
 

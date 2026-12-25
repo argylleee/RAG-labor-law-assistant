@@ -130,7 +130,9 @@ def test_quote_next_to_or_across_a_dash_passes(dash, typed):
     assert problems_with(source, whole) == []
 
 
-@pytest.mark.parametrize("word", ["not", "No", "nor", "never", "unless", "except", "without"])
+@pytest.mark.parametrize(
+    "word", ["not", "No", "nor", "never", "unless", "except", "without", "cannot", "Neither"]
+)
 def test_quote_that_starts_after_a_negating_word_fails(word):
     quote = "the employee may be dismissed"
     source = f"In that case {word} {quote}."
