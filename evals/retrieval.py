@@ -152,7 +152,7 @@ def main(
     parser.add_argument(
         "--check",
         action="store_true",
-        help="fail when recall drops by more than 3 points or outdated law is found",
+        help="fail on a recall drop of more than 3 points, outdated law or changed questions",
     )
     args = parser.parse_args(argv)
 
