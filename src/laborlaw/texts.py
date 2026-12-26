@@ -138,10 +138,24 @@ OWN_NUMBER_REUSED = Text(
     "Kung bago mag-2015 ang papel mo, ang Article {n} doon ay Article {new} na ngayon: {title}.",
     "If your papers are from before 2015, their Article {n} is now Article {new}: {title}.",
 )
+OWN_NUMBER_ENDED = Text(
+    "Kung bago mag-2015 ang papel mo, ibang artikulo ang Article {n} doon, at wala na ito sa bisa: "
+    "{title}.",
+    "If your papers are from before 2015, their Article {n} is a different article that is no "
+    "longer in force: {title}.",
+)
 OLD_NUMBER_IN_TEXT = Text(
     "Ang Article {old} na binanggit dito ay Article {new} na ngayon.",
     "The Article {old} mentioned here is now Article {new}.",
 )
+
+# Looking up a number
+TWO_MATCHES = Text(
+    "Dalawang artikulo ang may numerong {n}. Alin ang hanap mo?",
+    "Two articles have the number {n}. Which one do you need?",
+)
+NUMBER_TODAY = Text("{n} ngayon", "{n} today")
+NUMBER_BEFORE = Text("{n} bago mag-2015", "{n} before 2015")
 
 DISCLAIMER = Text(
     "Impormasyon ito tungkol sa batas, hindi legal advice. Puwedeng baguhin o dagdagan ng mga "

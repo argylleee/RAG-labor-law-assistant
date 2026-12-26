@@ -108,7 +108,7 @@ def t(context, fil: Text | str, en: str = "", tag: str = "span", **attributes) -
     return Markup(f"<{tag}{listed}>{escape(shown)}</{tag}>")
 
 
-templates.env.globals |= {"t": t, "PLAIN": texts.PLAIN}
+templates.env.globals |= {"t": t, "texts": texts}
 templates.env.filters |= {"key": key, "long_date": long_date, "pick": pick}
 
 
@@ -143,6 +143,30 @@ def healthz():
 @app.get("/")
 def home(request: Request):
     return _page(request, "ask.html")
+
+
+@app.get("/law")
+def the_law(request: Request, number: str = ""):
+    if not number.strip():
+        return _page(request, "law.html", articles=request.app.state.law.articles)
+    # People also type "Article 297".
+    found = re.search(r"[0-9]+(-[a-z])?", number, re.IGNORECASE)
+    wanted = (found[0] if found else number.strip())[:20].upper()
+    matches = request.app.state.searcher.lookup_article(wanted)
+    if len(matches) == 1:
+        return RedirectResponse(f"/law/{key(matches[0])}", 303)
+    message = (texts.TWO_MATCHES if matches else texts.NO_SUCH_ARTICLE).format(n=wanted)
+    context = {"typed": wanted, "message": message, "matches": matches}
+    return _page(request, "law.html", 200 if matches else 404, **context)
+
+
+@app.get("/law/{name}")
+def article(request: Request, name: str):
+    law = request.app.state.law
+    if (provision := law.get(name)) is None:
+        raise HTTPException(404)
+    context = {"notes": law.notes(provision), "neighbors": law.neighbors(provision)}
+    return _page(request, "article.html", provision=provision, **context)
 
 
 @app.exception_handler(HTTPException)

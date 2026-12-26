@@ -56,7 +56,11 @@ textarea{inline-size:100%;background:var(--field);border:0;border-block-end:3px 
 .no{font-family:Besley,serif;white-space:nowrap;display:inline-flex;align-items:baseline;gap:.5rem;justify-content:end}
 .no s{font-size:1.3rem;font-weight:500}.no b{font-size:2.15rem;font-weight:800;line-height:1;letter-spacing:-.03em}
 .what{display:grid}.title{font:600 1.2rem/1.3 Besley,serif}
-.what>:last-child{color:var(--soft)}
+.what>:not(.title){color:var(--soft)}
+.what .ended,p.ended{color:var(--red);font-weight:600}
+.lists{display:grid;gap:1.6rem}.lists section+section{margin-block-start:2.5rem}.lists h2{margin-block-end:.8rem}
+.contents h1{font:800 clamp(2.4rem,1.6rem + 3vw,3.6rem)/1.02 Besley,serif;letter-spacing:-.03em}
+.choice{display:grid;gap:.1rem}.choice .when{font-weight:600}
 .contents li a:hover .title{background:var(--mark);justify-self:start}
 
 /* An open page: the app's notes in the margin, the law beside them */
@@ -85,7 +89,7 @@ mark{background:var(--mark);color:inherit;box-decoration-break:clone;-webkit-box
 .heading .title{font-size:clamp(1.6rem,1.2rem + 1.6vw,2.4rem);line-height:1.12;font-weight:700}
 .article .margin{display:grid;gap:1.3rem;align-content:start}
 dl{display:grid;gap:.7rem;font-size:1.0625rem}dt{color:var(--soft)}dd{font-weight:600}
-.warn{font-size:1.0625rem}
+.warn{font-size:1.0625rem;display:grid;gap:.7rem}
 .tabs{display:flex;flex-wrap:wrap;gap:.3rem;padding:1rem clamp(1.1rem,4vw,3rem) 2rem}
 .tabs a{font:600 1.0625rem/1 Besley,serif;padding:.85rem .7rem;border:2px solid var(--ink);min-inline-size:3.4rem;text-align:center}
 .tabs a:hover{background:var(--mark)}.tabs [aria-current]{background:var(--ink);color:#fff}

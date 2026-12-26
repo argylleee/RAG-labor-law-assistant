@@ -1,0 +1,44 @@
+{% extends "base.html" %}
+{% from "_article.html" import contents, number_box, renumbered with context %}
+{% set here = "law" %}
+{% set title = ("Ang batas: Artikulo", "The law: Artikulo") %}
+{% block main %}
+<div class="wrap contents">
+<div class="contents-head">
+{{ t("Ang batas", "The law", tag="h1") }}
+{{ renumbered() }}
+{{ number_box(typed) }}
+</div>
+<div class="lists">
+{% if message %}
+<section>
+{{ t(message, tag="h2", role="status") }}
+{% if matches %}
+<ul>
+{% for provision in matches %}
+{% set today = provision.current_number | string == typed %}
+<li><a href="/law/{{ provision | key }}">
+{{- t((texts.NUMBER_TODAY if today else texts.NUMBER_BEFORE).format(n=typed), class="when") }}
+<span class="what"><span class="title" lang="en">{{ provision.title }}</span>
+{% if not today and provision.current_number %}{{ t("Article " ~ provision.current_number ~ " na ngayon", "Now Article " ~ provision.current_number) }}{% endif %}
+{% if provision.status != "in_force" %}{{ t("Wala na sa bisa", "No longer in force", class="ended") }}{% endif %}</span></a></li>
+{% endfor %}
+</ul>
+{% endif %}
+</section>
+{% endif %}
+{% if not matches %}
+<section>
+{{ t("Kapag nawalan ka ng trabaho", "When you lose your job", tag="h2") }}
+{{ contents(dismissal) }}
+</section>
+{% endif %}
+{% if articles %}
+<section>
+{{ t("Lahat ng artikulo", "All articles", tag="h2") }}
+{{ contents(articles) }}
+</section>
+{% endif %}
+</div>
+</div>
+{% endblock %}

@@ -43,7 +43,8 @@
 <ul>
 {% for provision in provisions %}
 <li><a href="/law/{{ provision | key }}">{{ number(provision) }}<span class="what"><span class="title" lang="en">{{ provision.title }}</span>
-{% if provision.provision_id in PLAIN %}{{ t(PLAIN[provision.provision_id]) }}{% endif %}</span></a></li>
+{% if provision.provision_id in texts.PLAIN %}{{ t(texts.PLAIN[provision.provision_id]) }}{% endif %}
+{% if provision.status != "in_force" %}{{ t("Wala na sa bisa", "No longer in force", class="ended") }}{% endif %}</span></a></li>
 {% endfor %}
 </ul>
 {% endmacro %}

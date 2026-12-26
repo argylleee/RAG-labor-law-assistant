@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% from "_article.html" import paragraphs with context %}
+{% set here = "law" %}
+{% set old, now = provision.former_number, provision.current_number %}
+{% set name = "Article " ~ now if now else "Former Article " ~ old %}
+{% set title = (name ~ ", " ~ provision.title ~ ": Artikulo",) * 2 %}
+{% block main %}
+<div class="article">
+<div class="wrap">
+<div class="heading">
+<h1 lang="en"><span class="sr">{{ name }}{% if now and old %}, formerly {{ old }}{% endif %}: </span>
+<span class="big" aria-hidden="true">{% if old %}<s>{{ old }}</s> {% endif %}{% if now %}<b>{{ now }}</b>{% endif %}</span>
+<span class="title">{{ provision.title }}</span></h1>
+</div>
+<div class="open">
+<div class="margin">
+{% if provision.provision_id in texts.PLAIN %}
+{{ t(texts.PLAIN[provision.provision_id], tag="p") }}
+{% endif %}
+<dl>
+{% if provision.status == "in_force" %}
+<div>{{ t("May bisa mula", "In force since", tag="dt") }}<dd>{{ provision.effective_from | long_date }}</dd></div>
+{% endif %}
+{% if now and old %}
+<div>{{ t("Dating numero", "Old number", tag="dt") }}<dd>{{ t(old ~ ", hanggang 2015", old ~ ", until 2015") }}</dd></div>
+{% endif %}
+<div>{{ t("Pinagkunan", "Source", tag="dt") }}<dd><a href="{{ provision.source_url }}">{{ provision.source_title }}</a></dd></div>
+</dl>
+{% if notes %}
+<div class="warn">
+{% for note, linked in notes %}
+<p>{{ t(note) }} {{ t("Basahin ito", "Read it", tag="a", href="/law/" ~ (linked | key)) }}</p>
+{% endfor %}
+</div>
+{% endif %}
+</div>
+<div class="law">
+{% if provision.status != "in_force" %}
+{{ t(provision | status_line, tag="p", class="ended") }}
+{% endif %}
+<div class="text" lang="en">{{ paragraphs(provision.text) }}</div>
+<p class="do">
+{% if provision.provision_id in texts.PLAIN %}
+{{ t("Itanong kung sakop ka nito", "Ask if this applies to you", tag="a", class="button", href="/") }}
+{% endif %}
+{{ t("I-print o i-save", "Print or save", tag="button", type="button", class="print plain-button", hidden="") }}
+</p>
+</div>
+</div>
+</div>
+{% if neighbors %}
+<nav class="tabs" aria-label="{{ ("Mga katabing artikulo", "Nearby articles") | pick }}">
+{% for near in neighbors %}<a href="/law/{{ near | key }}"{% if near == provision %} aria-current="page"{% endif %}>{{ near.current_number }}</a>{% endfor %}
+</nav>
+{% endif %}
+</div>
+{% endblock %}

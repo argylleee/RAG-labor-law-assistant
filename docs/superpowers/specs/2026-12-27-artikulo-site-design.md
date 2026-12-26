@@ -181,6 +181,7 @@ A fluent Tagalog speaker should read this whole section before release.
 | Suspended | Suspendido. Hindi ito ang batas sa ngayon. | Suspended. This is not the law right now. |
 | Old number reused | Iba na ang Article {old} ngayon: {title}. | Article {old} is a different article now: {title}. |
 | Own number reused | Kung bago mag-2015 ang papel mo, ang Article {n} doon ay Article {new} na ngayon: {title}. | If your papers are from before 2015, their Article {n} is now Article {new}: {title}. |
+| Own number belonged to an ended article | Kung bago mag-2015 ang papel mo, ibang artikulo ang Article {n} doon, at wala na ito sa bisa: {title}. | If your papers are from before 2015, their Article {n} is a different article that is no longer in force: {title}. |
 | Old number in the text | Ang Article {old} na binanggit dito ay Article {new} na ngayon. | The Article {old} mentioned here is now Article {new}. |
 | Two matches | Dalawang artikulo ang may numerong {n}. Alin ang hanap mo? | Two articles have the number {n}. Which one do you need? |
 | Label: number today | {n} ngayon | {n} today |

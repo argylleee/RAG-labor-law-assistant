@@ -13,6 +13,7 @@ from fastapi.testclient import TestClient
 from laborlaw import web
 from laborlaw.answer import Claim, Draft
 from laborlaw.corpus import load_corpus
+from laborlaw.law import key
 from laborlaw.pipeline import Kind, Outcome
 from laborlaw.search import Hit, build_index
 from laborlaw.texts import Text
@@ -176,6 +177,68 @@ def test_home_lists_the_nine_dismissal_articles_with_both_numbers(client):
 
 def test_home_has_a_box_for_an_article_number(client):
     assert re.search(r'<form[^>]* action="/law">.*?name="number"', client.get("/").text, re.DOTALL)
+
+
+def test_every_article_page_opens(client):
+    assert {client.get(f"/law/{key(p)}").status_code for p in CORPUS} == {200}
+
+
+def test_article_page_shows_the_whole_law_and_its_dates(client):
+    text = main_text(client.get("/law/297").text)
+    assert "Article 297, formerly 282" in text and "Termination by Employer" in text
+    assert " ".join(real("lc-297").text.split()) in text
+    assert "In force since November 1, 1974" in text and "DOLE Labor Code, 2022 edition" in text
+    assert "Article 282 is a different article now" in text
+
+
+@pytest.mark.parametrize("name", ["297abc", "9999", "lc-297", "%00", "9" * 5000, "old-297"])
+def test_unknown_article_is_not_found(client, name):
+    page = client.get(f"/law/{name}")
+    assert page.status_code == 404 and "This page does not exist." in page.text
+
+
+def test_list_of_the_law_links_every_article(client):
+    page = client.get("/law").text
+    assert {key(p) for p in CORPUS} == set(re.findall(r'href="/law/([^"]+)"', page))
+
+
+def test_number_with_two_meanings_shows_both(client):
+    page = client.get("/law", params={"number": "282"}).text
+    assert 'href="/law/282"' in page and 'href="/law/297"' in page
+    text = main_text(page)
+    assert "Two articles have the number 282. Which one do you need?" in text
+    assert "282 today" in text and "282 before 2015" in text
+
+
+@pytest.mark.parametrize(
+    ("typed", "name"), [("1", "1"), (" 262-a ", "276"), ("Article 1", "1"), ("Art. 262-A", "276")]
+)
+def test_number_with_one_meaning_opens_the_article(client, typed, name):
+    page = client.get("/law", params={"number": typed}, follow_redirects=False)
+    assert (page.status_code, page.headers["location"]) == (303, f"/law/{name}")
+
+
+@pytest.mark.parametrize("typed", ["999", '"><script>x', "9" * 5000])
+def test_unknown_number_says_so_and_keeps_the_box(client, typed):
+    page = client.get("/law", params={"number": typed})
+    assert page.status_code == 404 and "Artikulo has no Labor Code article numbered" in page.text
+    assert "<script>x" not in page.text and 'name="number"' in page.text
+
+
+def test_empty_number_shows_the_list(client):
+    assert client.get("/law?number=").status_code == 200
+
+
+def test_ended_article_says_so_before_its_text(client):
+    text = main_text(client.get("/law/old-130").text)
+    ended = text.index("Repealed. This is no longer the law since June 21, 2011.")
+    assert ended < text.index(" ".join(real("lc-old-130").text.split())[:60])
+
+
+def test_article_pages_never_call_the_ai(client):
+    client.app.state.llm = None  # any use would raise
+    for address in ("/law", "/law/297", "/law?number=282"):
+        assert client.get(address).status_code == 200
 
 
 def test_footer_says_when_the_law_was_checked(client):
