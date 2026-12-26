@@ -4,7 +4,7 @@ from pathlib import Path
 
 import numpy as np
 import onnxruntime as ort
-from tokenizers import Tokenizer
+from sentencepiece import SentencePieceProcessor
 
 MAX_TOKENS = 512
 
@@ -20,8 +20,10 @@ class Embedder:
             options,
             providers=["CPUExecutionProvider"],
         )
-        # The file sets no truncation or padding, so count_tokens sees the full length.
-        self._tokenizer = Tokenizer.from_file(str(model_dir / "tokenizer.json")).compile()
+        # The tokenizers library needs about 300 MB for this vocabulary, too much for the free host.
+        self._tokenizer = SentencePieceProcessor(
+            model_file=str(model_dir / "sentencepiece.bpe.model")
+        )
 
     def embed_queries(self, texts: list[str]) -> np.ndarray:
         return self._embed("query: ", texts)
@@ -30,7 +32,11 @@ class Embedder:
         return self._embed("passage: ", texts)
 
     def count_tokens(self, text: str) -> int:
-        return len(self._tokenizer.encode(text).ids)
+        return len(self._token_ids(text))
+
+    def _token_ids(self, text: str) -> list[int]:
+        # The model puts <s>, </s> and <unk> at 0, 2 and 3, and other pieces one above their id here.
+        return [0, *(i + 1 if i else 3 for i in self._tokenizer.encode(text)), 2]
 
     def _embed(self, prefix: str, texts: list[str]) -> np.ndarray:
         # One text per run: the int8 model's output changes with batch padding.
@@ -38,7 +44,7 @@ class Embedder:
         return np.array(vectors, dtype=np.float32).reshape(-1, 384)
 
     def _embed_one(self, text: str) -> np.ndarray:
-        ids = self._tokenizer.encode(text).ids
+        ids = self._token_ids(text)
         if len(ids) > MAX_TOKENS:
             ids = ids[: MAX_TOKENS - 1] + ids[-1:]  # keep the end-of-text token
         inputs = np.array([ids], dtype=np.int64)

@@ -322,7 +322,9 @@ def test_real_search_stays_in_force_and_in_budget(real_searcher):
     assert all(h.provision.in_force_on(DAY) for h in hits)
 
 
-@pytest.mark.skipif(not (MODEL_DIR / "tokenizer.json").exists(), reason="model is not in the repo")
+@pytest.mark.skipif(
+    not (MODEL_DIR / "sentencepiece.bpe.model").exists(), reason="model is not in the repo"
+)
 def test_search_with_the_real_model(corpus, tmp_path):
     from laborlaw.embed import Embedder  # loads onnxruntime, so only here
 
