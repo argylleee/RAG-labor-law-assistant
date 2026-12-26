@@ -25,3 +25,36 @@
 {% endmacro %}
 
 {% macro paragraphs(text) %}{% for line in text.split("\n") if line.strip() %}<p>{{ line }}</p>{% endfor %}{% endmacro %}
+
+{# The old number crossed out beside today's. Screen readers hear it in words. #}
+{% macro number(provision) %}
+<span class="no">
+{%- if provision.current_number and provision.former_number -%}
+{{ t("Article " ~ provision.current_number ~ ", dating " ~ provision.former_number, "Article " ~ provision.current_number ~ ", formerly " ~ provision.former_number, class="sr") }}<span aria-hidden="true"><s>{{ provision.former_number }}</s> <b>{{ provision.current_number }}</b></span>
+{%- elif provision.current_number -%}
+<span class="sr">Article {{ provision.current_number }}</span><b aria-hidden="true">{{ provision.current_number }}</b>
+{%- else -%}
+{{ t("Dating Article " ~ provision.former_number, "Former Article " ~ provision.former_number, class="sr") }}<b aria-hidden="true"><s>{{ provision.former_number }}</s></b>
+{%- endif -%}
+</span>
+{% endmacro %}
+
+{% macro contents(provisions) %}
+<ul>
+{% for provision in provisions %}
+<li><a href="/law/{{ provision | key }}">{{ number(provision) }}<span class="what"><span class="title" lang="en">{{ provision.title }}</span>
+{% if provision.provision_id in PLAIN %}{{ t(PLAIN[provision.provision_id]) }}{% endif %}</span></a></li>
+{% endfor %}
+</ul>
+{% endmacro %}
+
+{% macro number_box(typed="") %}
+<form class="find" action="/law">
+{{ t("Pumunta sa artikulo, luma o bagong numero", "Go to an article, old or new number", tag="label", for_="number") }}
+<div><input id="number" name="number" required maxlength="8" autocomplete="off" value="{{ typed }}">{{ t("Buksan", "Open", tag="button") }}</div>
+</form>
+{% endmacro %}
+
+{% macro renumbered() %}
+{{ t("Pinalitan ang mga numero ng Labor Code noong 2015. Kung luma ang hawak mong papel, hanapin ang numerong pula.", "The Labor Code was renumbered in 2015. If your papers use the old numbers, look for the red one.", tag="p") }}
+{% endmacro %}

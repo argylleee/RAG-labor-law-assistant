@@ -5,6 +5,7 @@ import threading
 from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 import pytest
 from fastapi.testclient import TestClient
@@ -139,7 +140,8 @@ def test_healthz_returns_the_startup_timing_without_embedding_again(monkeypatch)
             calls.append(texts)
 
     monkeypatch.setattr(web, "Embedder", FakeEmbedder)
-    monkeypatch.setattr(web, "Searcher", lambda index_dir, embedder: None)
+    searcher = SimpleNamespace(corpus=())
+    monkeypatch.setattr(web, "Searcher", lambda index_dir, embedder: searcher)
     monkeypatch.setattr(web.settings, "USE_VECTORS", True)
     with TestClient(web.app) as client:
         first = client.get("/healthz").json()
@@ -158,21 +160,22 @@ def test_home_page_asks_the_question(client):
     page = client.get("/")
     text = html.unescape(page.text)
     assert page.status_code == 200
-    assert "Tinanggal ka ba sa trabaho?" in text
+    assert "Did you lose your job?" in main_text(page.text)
     assert 'maxlength="1000"' in text and 'spellcheck="false"' in text
-    assert "your question is sent to another company's AI" in " ".join(text.split())
+    assert "Another company's AI writes the answer" in main_text(page.text)
     assert not re.search("Groq|Gemini|Google", text)
 
 
-def test_example_link_fills_in_the_question(client):
-    page = html.unescape(client.get("/?example=2").text)
-    assert f">{web.EXAMPLES[1]}</textarea>" in page
+def test_home_lists_the_nine_dismissal_articles_with_both_numbers(client):
+    page = client.get("/").text
+    numbers = ["292", "294", "295", "296", "297", "298", "299", "300", "301"]
+    assert re.findall(r'<li><a href="/law/([^"]+)"', page) == numbers
+    text = main_text(page)
+    assert "Article 297, formerly 282" in text and "The reasons you can be fired for" in text
 
 
-@pytest.mark.parametrize("value", ["0", "4", "x", "-1", ""])
-def test_unknown_example_shows_an_empty_form(client, value):
-    page = client.get("/", params={"example": value})
-    assert page.status_code == 200 and "></textarea>" in page.text
+def test_home_has_a_box_for_an_article_number(client):
+    assert re.search(r'<form[^>]* action="/law">.*?name="number"', client.get("/").text, re.DOTALL)
 
 
 def test_footer_says_when_the_law_was_checked(client):
@@ -299,7 +302,8 @@ def test_assumptions_are_shown_only_when_there_are_some(client, fake_ask):
 def test_follow_up_carries_the_question_and_only_the_typed_date(client, fake_ask):
     fake_ask.result = Outcome(Kind.FOLLOW_UP, same("Kailan ka natanggal?"), event_date=DAY)
     page = html.unescape(post(client, question=QUESTION))
-    assert "Kailan ka natanggal?" in main_text(page)
+    assert re.search(r"<h1[^>]*>Kailan ka natanggal\?</h1>", page)
+    assert QUESTION in main_text(page) and 'id="reply" name="reply"' in page
     assert f'<input type="hidden" name="original" value="{QUESTION}">' in page
     assert '<input type="hidden" name="event_date" value="">' in page
     page = post(client, question=QUESTION, event_date="2026-12-01")
@@ -393,6 +397,7 @@ def test_blank_question_or_reply_is_refused(client, fake_ask, fields):
 def test_bad_date_is_refused(client, fake_ask, value):
     page = post(client, status=400, question=QUESTION, event_date=value)
     assert "That date does not look right" in page and QUESTION in page
+    assert re.search(r'<p class="error" id="error" role="alert"[^>]*>That date', page)
     assert fake_ask.calls == []
 
 

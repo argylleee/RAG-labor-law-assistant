@@ -1,58 +1,64 @@
 {% extends "base.html" %}
+{% from "_article.html" import contents, number_box, renumbered with context %}
+{% set here = "ask" %}
+{% if original %}
+{% set title = ("Isa pang tanong: Artikulo", "One more question: Artikulo") %}
+{% elif error %}
+{% set title = ("Pakitingnan ang tanong mo: Artikulo", "Please check your question: Artikulo") %}
+{% else %}
 {% set title = ("Tinanggal ka ba sa trabaho? Artikulo", "Did you lose your job? Artikulo") %}
+{% endif %}
 {% block main %}
-<div class="ask">
-  <div class="intro">
-    {% if original %}
-    <h1 class="follow-up"{% if outcome and outcome.language == "taglish" %} lang="fil"{% endif %}>{{ outcome.message.en if outcome else "We need one more detail" }}</h1>
-    <p>The answer depends on this. If you do not know, say so and you will get the general rule.</p>
-    {% else %}
-    <h1 lang="fil">Tinanggal ka ba sa trabaho?</h1>
-    <p>Write what happened, in English or Taglish. See what the Labor Code says about it, word for word.</p>
-    {% endif %}
-  </div>
-  <div class="pad">
-    <form method="post" action="/">
-      {% if error %}
-      <p class="error" id="error" role="alert">{{ error.en }}</p>
-      {% endif %}
-      {# Each textarea stays on one line: spaces inside it become part of the text. #}
-      {% if original %}
-      <div class="field">
-        <h2 class="label">You asked</h2>
-        <p class="typed">{{ original }}</p>
-        <input type="hidden" name="original" value="{{ original }}">
-        <input type="hidden" name="event_date" value="{{ event_date }}">
-      </div>
-      <div class="field">
-        <label for="reply">Your reply</label>
-        <textarea id="reply" name="reply" required maxlength="{{ max_chars }}" spellcheck="false" aria-describedby="{{ "error " if error }}note">{{ reply }}</textarea>
-        {{ note() }}
-      </div>
-      <button type="submit">Send reply</button>
-      {% else %}
-      <div class="field">
-        <label for="question">What happened?</label>
-        <textarea id="question" name="question" required maxlength="{{ max_chars }}" spellcheck="false" aria-describedby="{{ "error " if error }}note">{{ question }}</textarea>
-        {{ note() }}
-      </div>
-      <div class="field">
-        <label for="event_date">Last day of work, if you know it</label>
-        <input id="event_date" name="event_date" type="date" min="{{ coverage_start }}" max="{{ today }}" value="{{ event_date }}">
-      </div>
-      <button type="submit">Check the law</button>
-      {% endif %}
-    </form>
-  </div>
-  {% if not original %}
-  <ul class="examples" aria-label="Example questions">
-    {% for example in examples %}
-    <li><a href="/?example={{ loop.index }}">{{ example }}</a></li>
-    {% endfor %}
-  </ul>
-  {% endif %}
+<section class="cover">
+<div class="wrap">
+<form method="post" action="/" data-wait-fil="Tinitingnan ang batas" data-wait-en="Checking the law">
+{% if original %}
+{% if outcome %}
+<h1 class="long"{% if outcome.language %} lang="{{ "fil" if outcome.language == "taglish" else "en" }}"{% endif %}>{{ outcome.message.en }}</h1>
+{% else %}
+{{ t("Kailangan namin ng isa pang detalye", "We need one more detail", tag="h1", class="long") }}
+{% endif %}
+{% else %}
+<h1>{{ t("Tinanggal ka ba sa trabaho?", "Did you lose your job?", tag="label", for_="question") }}</h1>
+{% endif %}
+<div class="write">
+{% if error %}
+{{ t(error, tag="p", class="error", id="error", role="alert") }}
+{% endif %}
+{# Each textarea stays on one line: spaces inside it become part of the text. #}
+{% if original %}
+<div class="question">
+{{ t("Ang tanong mo", "Your question", tag="h2") }}
+<p>{{ original }}</p>
+<input type="hidden" name="original" value="{{ original }}">
+<input type="hidden" name="event_date" value="{{ event_date }}">
 </div>
+{{ t("Ang sagot mo", "Your reply", tag="label", for_="reply") }}
+<textarea id="reply" name="reply" required rows="3" maxlength="{{ max_chars }}" spellcheck="false" aria-describedby="{{ "error " if error }}how note">{{ reply }}</textarea>
+{{ t("Dito nakasalalay ang sagot. Kung hindi mo alam, sabihin mo lang, at ibibigay namin ang pangkalahatang tuntunin.", "The answer depends on this. If you do not know, say so and you will get the general rule.", tag="p", id="how") }}
+<div class="send">{{ t("Ipadala ang sagot", "Send reply", tag="button", type="submit") }}</div>
+{% else %}
+<textarea id="question" name="question" required rows="3" maxlength="{{ max_chars }}" spellcheck="false" aria-describedby="{{ "error " if error }}how note">{{ question }}</textarea>
+{{ t("Isulat ang nangyari, sa English o Taglish.", "Write what happened, in English or Taglish.", tag="p", id="how") }}
+<div class="send">
+<div class="date">{{ t("Huling araw sa trabaho, kung alam mo", "Last day of work, if you know it", tag="label", for_="event_date") }}
+<input id="event_date" name="event_date" type="date" min="{{ coverage_start }}" max="{{ today }}" value="{{ event_date }}"></div>
+{{ t("Tingnan ang batas", "Check the law", tag="button", type="submit") }}
+</div>
+{% endif %}
+</div>
+{{ t("Huwag isulat ang mga pangalan. AI ng ibang kumpanya ang gumagawa ng sagot, at puwede itong magkamali. Hindi namin sine-\u2060save ang tanong mo.", "Leave out names. Another company's AI writes the answer, and it can make mistakes. We do not save your question.", tag="p", class="aside", id="note") }}
+</form>
+</div>
+</section>
+{% if not original %}
+<section class="wrap contents">
+<div class="contents-head">
+{{ t("Ang batas kapag nawalan ka ng trabaho", "The law when you lose your job", tag="h2") }}
+{{ renumbered() }}
+{{ number_box() }}
+</div>
+{{ contents(dismissal) }}
+</section>
+{% endif %}
 {% endblock %}
-{% macro note() %}
-<p class="note" id="note">Please leave out names and company names. This service uses AI to write the answer, and AI can make mistakes. To do this, your question is sent to another company's AI. We do not save your question.</p>
-{% endmacro %}

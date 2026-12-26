@@ -184,13 +184,13 @@ class Searcher:
 
     def __init__(self, index_dir: Path, embedder: Embedder | None):
         self._embedder = embedder
-        self._corpus = load_corpus(index_dir / "provisions.json")
-        self.checked_on = min(p.status_checked_on for p in self._corpus)
+        self.corpus = load_corpus(index_dir / "provisions.json")
+        self.checked_on = min(p.status_checked_on for p in self.corpus)
         self._db_uri = (index_dir / "chunks.db").resolve().as_uri() + "?mode=ro"
         # (position of the provision in the corpus, its units), in the order of the database rows
-        self._chunks = [(i, chunk) for i, p in enumerate(self._corpus) for chunk in _chunks(p)]
+        self._chunks = [(i, chunk) for i, p in enumerate(self.corpus) for chunk in _chunks(p)]
         self._by_id: dict[str, list[int]] = {}
-        for i, p in enumerate(self._corpus):
+        for i, p in enumerate(self.corpus):
             self._by_id.setdefault(p.provision_id, []).append(i)
         path = index_dir / "vectors.npy"
         self._vectors = np.load(path) if path.exists() else None
@@ -213,7 +213,7 @@ class Searcher:
         if not (options.vectors or options.keywords):
             raise ValueError("search needs vectors or keywords")
         use_vectors = options.vectors and self._embedder is not None and self._vectors is not None
-        allowed = [not options.date_filter or p.in_force_on(day) for p in self._corpus]
+        allowed = [not options.date_filter or p.in_force_on(day) for p in self.corpus]
         # A query without a letter or a digit asks nothing, but still has a vector.
         queries = [query for query in queries if any(c.isalnum() for c in query)]
 
@@ -243,7 +243,7 @@ class Searcher:
             return {u for c in matched.get(i, ()) for u in self._chunks[c][1]}
 
         def excerpt(i: int) -> str:
-            text = self._corpus[i].text
+            text = self.corpus[i].text
             if estimate_tokens(text) <= CHUNK_TOKENS:
                 return text
             units = _units(text)
@@ -257,9 +257,7 @@ class Searcher:
         def referenced(hits: list[int]) -> list[int]:
             if not options.references:
                 return []
-            found = [
-                j for i in hits for ref in self._corpus[i].references for j in self._by_id[ref]
-            ]
+            found = [j for i in hits for ref in self.corpus[i].references for j in self._by_id[ref]]
             return [j for j in dict.fromkeys(found) if allowed[j] and j not in hits]
 
         chosen: dict[int, str] = {}
@@ -279,7 +277,7 @@ class Searcher:
                     continue
                 # The best hit is cut down to fit instead of being left out. What the search
                 # matched comes first, since the keyword order knows nothing of vector matches.
-                units = _units(self._corpus[i].text)
+                units = _units(self.corpus[i].text)
                 preferred = matched_units(i)
                 order = sorted(_ranked(units, queries), key=lambda u: u not in preferred)
                 text = _cut(units, order, room)
@@ -293,12 +291,12 @@ class Searcher:
             chosen = dict([oversize])
             used = estimate_tokens(oversize[1])
 
-        hits = [Hit(self._corpus[i], text, "search") for i, text in chosen.items()]
+        hits = [Hit(self.corpus[i], text, "search") for i, text in chosen.items()]
         for j in referenced(list(chosen)):
             text = excerpt(j)
             if used + estimate_tokens(text) <= token_budget:
                 via = "search" if j in matched else "reference"  # skipped above for size
-                hits.append(Hit(self._corpus[j], text, via))
+                hits.append(Hit(self.corpus[j], text, via))
                 used += estimate_tokens(text)
         return hits
 
@@ -311,6 +309,6 @@ class Searcher:
     def lookup_article(self, number: str) -> list[Provision]:
         """Provisions with this number now, then those that had it before the renumbering."""
         number = number.strip().upper()
-        current = [p for p in self._corpus if str(p.current_number) == number]
-        former = [p for p in self._corpus if p.former_number == number and p not in current]
+        current = [p for p in self.corpus if str(p.current_number) == number]
+        former = [p for p in self.corpus if p.former_number == number and p not in current]
         return current + former

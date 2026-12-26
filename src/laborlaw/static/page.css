@@ -31,12 +31,17 @@ header nav a[aria-current],header nav a:hover{border-color:#fff}
 .cover form{display:grid;gap:1.6rem 3.5rem}
 .cover h1{font:800 clamp(2.6rem,1.3rem + 4.6vw,4.7rem)/1.02 Besley,serif;letter-spacing:-.03em}
 .write{display:grid;gap:.6rem}
+.cover .error{background:#fff;color:var(--ink);padding:.8rem 1.1rem;font-weight:600}
+.cover .question{max-inline-size:60ch}.cover .question p,.asked p{white-space:pre-line}
+.cover .question h2{font-size:1.0625rem;font-weight:700}
+.cover h1.long{font-size:clamp(1.9rem,1.2rem + 2.8vw,3.4rem);line-height:1.08}
 textarea{inline-size:100%;background:var(--field);border:0;border-block-end:3px solid #fff;padding:.9rem 1.1rem;font-size:1.375rem;line-height:1.5;resize:vertical;field-sizing:content;min-block-size:7.6rem}
 .send{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:1.4rem;margin-block-start:1rem}
 .date{display:grid;gap:.35rem}
 .date input{background:var(--field);border:0;border-block-end:2px solid #fff;padding:.55rem .8rem;min-block-size:2.9rem;color-scheme:dark;justify-self:start}
 .cover button{background:#fff;color:var(--ink);border:0;font-weight:800;font-size:1.25rem;padding:.8rem 1.6rem;cursor:pointer}
 .cover button:hover{background:var(--mark)}
+.cover button:disabled{background:#cfd6f7;cursor:default}
 .aside{color:#dfe4fb;max-inline-size:44ch}
 
 .contents{padding-block:clamp(2.5rem,6vw,4.5rem);display:grid;gap:2.5rem 4.5rem}

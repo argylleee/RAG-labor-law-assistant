@@ -23,6 +23,7 @@ from laborlaw import settings, texts
 from laborlaw.answer import law_quote
 from laborlaw.corpus import ENDED, Provision, Status
 from laborlaw.embed import Embedder
+from laborlaw.law import Law, key
 from laborlaw.llm import LLM
 from laborlaw.pipeline import Kind, Outcome, ask, long_date
 from laborlaw.search import Searcher
@@ -34,11 +35,6 @@ HERE = Path(__file__).parent
 PHILIPPINES = timezone(timedelta(hours=8))  # no daylight saving time, and hosts run on UTC
 MAX_QUESTION_CHARS = 1_000
 MAX_REQUEST_BYTES = 20_000
-EXAMPLES = (
-    "I was let go for poor performance during probation. Is that allowed?",
-    "Nagsara ang kumpanya. May separation pay ba ako?",
-    "What does Article 282 say?",
-)
 # The pages that the language form may go back to. A longer list would let a link leave the site.
 OUR_PAGES = re.compile(r"/(law(/(old-)?[0-9]{1,3}(-[A-Z])?)?|help|about)?")
 HEADERS = {
@@ -65,6 +61,7 @@ async def lifespan(app: FastAPI):
         embedder.embed_queries(["Tinanggal ako sa trabaho"])
         app.state.embed_ms = round((time.perf_counter() - start) * 1000)
     app.state.searcher = Searcher(settings.INDEX_DIR, embedder)
+    app.state.law = Law(app.state.searcher.corpus)
     app.state.llm = LLM(settings.gemini_api_key(), calls_per_day=settings.AI_CALLS_PER_DAY)
     yield
 
@@ -111,8 +108,8 @@ def t(context, fil: Text | str, en: str = "", tag: str = "span", **attributes) -
     return Markup(f"<{tag}{listed}>{escape(shown)}</{tag}>")
 
 
-templates.env.globals["t"] = t
-templates.env.filters |= {"long_date": long_date, "pick": pick}
+templates.env.globals |= {"t": t, "PLAIN": texts.PLAIN}
+templates.env.filters |= {"key": key, "long_date": long_date, "pick": pick}
 
 
 def today(now: datetime | None = None) -> date:
@@ -128,8 +125,8 @@ def _page(request: Request, name: str, status_code: int = 200, **context) -> Res
     context |= {
         "checked_on": request.app.state.searcher.checked_on,
         "coverage_start": settings.COVERAGE_START,
+        "dismissal": [request.app.state.law.get(name.removeprefix("lc-")) for name in texts.PLAIN],
         "disclaimer": texts.DISCLAIMER,
-        "examples": EXAMPLES,
         "language": _language(request),
         "max_chars": MAX_QUESTION_CHARS,
         "today": today(),
@@ -144,10 +141,8 @@ def healthz():
 
 @app.head("/")
 @app.get("/")
-def home(request: Request, example: str = ""):
-    # Links carry a number, so that no question is ever in a URL.
-    question = {str(n): text for n, text in enumerate(EXAMPLES, 1)}.get(example, "")
-    return _page(request, "ask.html", question=question)
+def home(request: Request):
+    return _page(request, "ask.html")
 
 
 @app.exception_handler(HTTPException)

@@ -358,7 +358,7 @@ def build(tmp_path, provisions, embedder=None):
     ],
 )
 def test_a_list_item_brings_its_lead_ins(real_searcher, article, item, lead_ins):
-    units = _units(real_searcher._corpus[real_searcher._by_id[article][0]].text)
+    units = _units(real_searcher.corpus[real_searcher._by_id[article][0]].text)
 
     def position(start):
         (found,) = [i for i, unit in enumerate(units) if unit.startswith(start)]
