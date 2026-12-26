@@ -1,7 +1,7 @@
 # Dismissal question page: design
 
 Date: 2026-12-26
-Status: approved 2026-12-26
+Status: approved 2026-12-26. Look and page structure replaced by [Artikulo](2026-12-27-artikulo-site-design.md) on 2026-12-27.
 Parent: [Philippine labor law assistant](2026-12-25-ph-labor-law-rag-design.md), step 7 of its build order, for dismissal only.
 Mockup: [2026-12-26-dismissal-page-mockup.html](2026-12-26-dismissal-page-mockup.html). It is the reference for layout, color and type.
 
