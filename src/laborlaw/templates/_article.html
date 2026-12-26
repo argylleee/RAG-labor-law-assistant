@@ -1,30 +1,40 @@
-{% macro article(provision, shown, quoted=false) %}
-{% set shortened = shown.split() | join(" ") | length < provision.text.split() | join(" ") | length - 1 %}
+{# The law, line by line. Words that an answer relies on are marked, the first one as "first". #}
+{% macro law_text(lines) %}
+{% set seen = namespace(mark=false) %}
+{% for line in lines %}
+{% if line %}
+{% set marker, parts = line | marker %}
+<p{% if marker %} class="item"><span>{{ marker }}</span> <span{% endif %}>
+{%- for words, marked in parts %}
+{%- if marked %}<mark{% if not seen.mark %} class="first"{% endif %}>{{ words }}</mark>{% set seen.mark = true %}{% else %}{{ words }}{% endif %}
+{%- if not loop.last %} {% endif %}
+{%- endfor %}
+{%- if marker %}</span>{% endif %}</p>
+{% else %}
+<p>…</p>
+{% endif %}
+{% endfor %}
+{% endmacro %}
+
+{# An article inside an answer. Its links open beside it, because the answer cannot be reloaded. #}
+{% macro cited(provision, lines, whole) %}
 <div class="law">
-  <div class="name">
-    <h2 class="num"><strong>{{ "Article " ~ provision.current_number if provision.current_number else "Former Article " ~ provision.former_number }}</strong>
-    {% if provision.current_number and provision.former_number %}<span>formerly {{ provision.former_number }}</span>{% endif %}</h2>
-    <p class="title">{{ provision.title }}</p>
-    <p class="status{% if provision.status != "in_force" %} ended{% endif %}">{{ (provision | status_line).en }}</p>
-  </div>
-  <div class="words">
-    {% if quoted %}
-    <blockquote>“{{ shown }}”</blockquote>
-    {% else %}
-    <blockquote>{{ paragraphs(shown) }}</blockquote>
-    {% endif %}
-    {% if shortened %}
-    <details>
-      <summary>Read the whole article</summary>
-      {{ paragraphs(provision.text) }}
-    </details>
-    {% endif %}
-    <p class="source">Source: <a href="{{ provision.source_url }}" target="_blank" rel="noopener">{{ provision.source_title }} (opens in a new tab)</a></p>
-  </div>
+<h2><a href="/law/{{ provision | key }}" target="_blank" rel="noopener">{{ number(provision) }}<span class="title" lang="en">{{ provision.title }}</span>{{ new_tab("sr") }}</a></h2>
+{% if provision.status != "in_force" %}
+{{ t(provision | status_line, tag="p", class="ended") }}
+{% endif %}
+<div class="text" lang="en">{{ law_text(lines) }}</div>
+{% if not whole %}
+<details>
+{{ t("Basahin ang buong artikulo", "Read the whole article", tag="summary") }}
+<div class="text" lang="en">{{ law_text(provision.text | lines) }}</div>
+</details>
+{% endif %}
+<p class="source">{{ t("Pinagkunan:", "Source:") }} <a href="{{ provision.source_url }}" target="_blank" rel="noopener">{{ provision.source_title }} {{ new_tab() }}</a></p>
 </div>
 {% endmacro %}
 
-{% macro paragraphs(text) %}{% for line in text.split("\n") if line.strip() %}<p>{{ line }}</p>{% endfor %}{% endmacro %}
+{% macro new_tab(class=none) %}{{ t("(bubukas sa bagong tab)", "(opens in a new tab)", class=class) }}{% endmacro %}
 
 {# The old number crossed out beside today's. Screen readers hear it in words. #}
 {% macro number(provision) %}

@@ -1,7 +1,7 @@
 """Second model call: writes the answer, whose citations are then checked in code."""
 
 import re
-from collections.abc import Iterator
+from collections.abc import Iterator, Sequence
 from datetime import date
 
 from pydantic import BaseModel, ConfigDict
@@ -137,32 +137,49 @@ def citation_problems(draft: Draft, hits: list[Hit], day: date) -> list[str]:
     return problems
 
 
-def law_quote(quote: str, text: str) -> str | None:
-    """The sentences of `text` that hold the quote, on one line. None if the law does not say it.
+def marked_text(quotes: Sequence[str], text: str) -> list[list[tuple[str, bool]]] | None:
+    """The lines of `text`, each in parts that are True where a quote relies on them.
 
-    Whole sentences, because a quote can stop before "except for a just cause". In a list, the line
-    that opens it comes first, because that line can say "It shall be unlawful".
+    None if the law does not say one of the quotes. Whole sentences are marked, because a quote can
+    stop before "except for a just cause". In a list, so is the line that opens it, because that
+    line can say "It shall be unlawful".
     """
-    wanted = _trimmed(quote)
     lines = [" ".join(line.split()) for line in text.splitlines() if line.strip()]
     sentences = [(n, part) for n, line in enumerate(lines) for part in SENTENCE_END.split(line)]
+    marked: set[int] = set()
+    for quote in quotes:
+        if not (relied_on := _relied_on(quote, text, lines, sentences)):
+            return None
+        marked |= relied_on
+    shown: list[list[tuple[str, bool]]] = [[] for _ in lines]
+    for at, (number, sentence) in enumerate(sentences):
+        line = shown[number]
+        if line and line[-1][1] == (at in marked):
+            line[-1] = (f"{line[-1][0]} {sentence}", line[-1][1])
+        else:
+            line.append((sentence, at in marked))
+    return shown
+
+
+def _relied_on(
+    quote: str, text: str, lines: list[str], sentences: list[tuple[int, str]]
+) -> set[int]:
+    """The positions in `sentences` that hold the quote or open a list around it."""
+    wanted = _trimmed(quote)
     for before in _text_before(wanted, [_normal(text)]):
         if NEGATION.search(before):
             continue
         # _normal keeps the number of characters, so a position in it is a position in the law.
         start, end = len(before), len(before) + len(wanted)
-        shown, position = [], 0
-        for number, sentence in sentences:
+        found, position = set(), 0
+        for at, (_, sentence) in enumerate(sentences):
             if position < end and position + len(sentence) > start:
-                shown.append((number, sentence))
+                found.add(at)
             position += len(sentence) + 1
-        first = shown[0][0]
-        for number in _list_openings(lines, first):
-            gap = " …" if number + 1 < first else ""
-            shown.insert(0, (number, SENTENCE_END.split(lines[number])[-1] + gap))
-            first = number
-        return " ".join(sentence for _, sentence in shown)
-    return None
+        for opening in _list_openings(lines, sentences[min(found)][0]):
+            found.add(max(at for at, (number, _) in enumerate(sentences) if number == opening))
+        return found
+    return set()
 
 
 def _list_openings(lines: list[str], at: int) -> Iterator[int]:

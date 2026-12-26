@@ -67,19 +67,24 @@ textarea{inline-size:100%;background:var(--field);border:0;border-block-end:3px 
 .open{display:grid;gap:1rem 3.5rem;padding-block:2.2rem}
 .margin{font-size:1.1875rem;line-height:1.45}
 .law{font:400 1.1875rem/1.65 Besley,serif;display:grid;gap:.8rem;align-content:start;max-inline-size:40rem}
+.law .text{display:grid;gap:.8rem}.law details .text{margin-block-start:1rem}
+.law summary,.source{font:1.0625rem/1.5 "Libre Franklin",sans-serif}.law summary{cursor:pointer;font-weight:600;padding-block:.6rem}
 .law .item{display:grid;grid-template-columns:2em 1fr}
 .law h2 a{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem 1rem;text-decoration:none}
 .law h2 .no b{font-size:2.6rem}
 mark{background:var(--mark);color:inherit;box-decoration-break:clone;-webkit-box-decoration-break:clone;padding-block:.12em}
 .do{display:flex;flex-wrap:wrap;align-items:center;gap:.8rem 1.6rem;font:600 1.0625rem/1.4 "Libre Franklin",sans-serif;margin-block-start:1rem}
 .do a:not(.button){padding-block:.7rem}
-.do .plain{background:#fff;color:var(--ink)}
+.do .plain-button{background:#fff;color:var(--ink)}
+.button:disabled{background:var(--soft);border-color:var(--soft);cursor:default}
 
 .asked{padding-block:2.2rem 1.4rem;display:grid;gap:.2rem}
-.asked h1{font-size:1.0625rem;font-weight:700}.asked p{font-size:1.1875rem;max-inline-size:60ch}
+.asked h1,.asked h2{font-size:1.0625rem;font-weight:700}.asked p{font-size:1.1875rem;max-inline-size:60ch}
 .asked .small{font-size:1rem;color:var(--soft)}
 .short{font-size:clamp(1.6rem,1.2rem + 1.9vw,2.6rem);line-height:1.18;font-weight:800;letter-spacing:-.02em;max-inline-size:26ch;padding-block-end:1.4rem}
-.answer .margin>p{font-weight:600}
+.answer .margin>p{font-weight:600}.answer .margin{display:grid;gap:.9rem;align-content:start}
+.short.long{font-size:clamp(1.3rem,1.15rem + .7vw,1.65rem);line-height:1.35;max-inline-size:52ch;letter-spacing:-.005em}
+.next{display:grid;gap:.9rem;align-content:start}.next h2{margin:0}.next .do{margin:0}
 .after h2{font-size:1.1875rem;margin-block-end:.3rem}.after .margin>p{font-weight:400}
 
 .heading{padding-block:clamp(1.8rem,4vw,3rem) .4rem}
@@ -119,17 +124,19 @@ footer .wrap{display:grid;gap:.6rem}footer p{max-inline-size:70ch}
   .open>:last-child{padding-inline-start:3.5rem;border-inline-start:1px solid var(--line);margin-block:-2.2rem;padding-block:2.2rem}
   .open{gap:0}.margin{padding-inline-end:2.5rem}
   .answer .margin{padding-block-start:.6rem}
-  /* The note sits beside the words it explains. Older browsers show it beside the heading. */
-  @supports (anchor-name:--m){
-    .answer .open:not(.after){position:relative;anchor-scope:--m}
-    .answer mark{anchor-name:--m}
-    .answer .open:not(.after) .margin{position:absolute;inset-inline-start:0;inline-size:19rem;inset-block-start:anchor(--m top);padding-block-start:.1rem}
-    .answer .open:not(.after) .law{grid-column:2}
+  /* A single note sits beside the words it explains, or at the foot of its article when it
+     would run into the next one. Older browsers show it beside the heading. */
+  @supports (position-try-fallbacks:--foot){
+    .beside{position:relative;anchor-scope:--mark}
+    .beside mark.first{anchor-name:--mark}
+    .beside .margin{position:absolute;inset-inline-start:0;inline-size:19rem;inset-block-start:anchor(--mark top);padding-block-start:.1rem;position-try-fallbacks:--foot}
+    .beside .law{grid-column:2}
   }
   .article .tabs{position:fixed;inset-block:5.5rem auto;inset-inline-end:0;flex-direction:column;padding:0;gap:.25rem}
   .tabs a{padding:.6rem .8rem;border-inline-end:0;background:#fff}
   .tabs [aria-current]{padding-inline-end:1.8rem;margin-inline-start:-1rem}
 }
+@position-try --foot{inset-block-start:auto;inset-block-end:0}
 @media print{header nav,.lang,.do,.tabs,footer a{display:none}header{color:#000;background:none}mark{background:none;text-decoration:underline}}
 @media (max-width:23rem){header .wrap{column-gap:.4rem}.name{font-size:1.4rem}header nav{justify-content:space-between;gap:0 .3rem}header nav a,.lang button{font-size:.95rem}.lang button{padding-inline:.35rem}}
 @media (min-width:60rem) and (max-width:78rem){.article .law{padding-inline-end:4rem}}

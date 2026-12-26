@@ -279,6 +279,17 @@ def same(text):
     return Text(text, text)
 
 
+REGULAR = (
+    "An employee who is allowed to work after a probationary period shall be considered a "
+    "regular employee."
+)
+
+
+def marks(page):
+    found = re.findall(r"<mark[^>]*>(.*?)</mark>", page, re.DOTALL)
+    return [" ".join(html.unescape(re.sub(r"<[^>]*>", " ", words)).split()) for words in found]
+
+
 def answered(quote="an employee who is allowed to work after a probationary period", **changes):
     draft = Draft(
         can_answer=True,
@@ -325,20 +336,69 @@ def main_and_footer(page):
 def main_text(page):
     """What a reader sees in the main part before opening anything."""
     main = page.split("<main", 1)[1].split("</main>", 1)[0].split(">", 1)[1]
-    main = re.sub(r"(<summary>.*?</summary>).*?</details>", r"\1", main, flags=re.DOTALL)
+    main = re.sub(r"(<summary[^>]*>.*?</summary>).*?</details>", r"\1", main, flags=re.DOTALL)
     return " ".join(html.unescape(re.sub(r"<[^>]*>", " ", main)).split())
 
 
-def test_answer_shows_each_point_with_its_article_and_exact_quote(client, fake_ask):
-    text = main_text(post(client, question=QUESTION))
+def test_answer_shows_the_article_with_its_exact_words_marked(client, fake_ask):
+    page = post(client, question=QUESTION)
+    text = main_text(page)
     assert QUESTION in text and "Regular ka na." in text
-    assert "Lampas na sa probation. Article 296 formerly 281 Probationary Employment" in text
-    assert (
-        "Employment In force since November 1, 1974. “An employee who is allowed to work after a "
-        "probationary period shall be considered a regular employee.” Read the whole article Source"
-    ) in text
-    assert "Law as of December 1, 2026" in text
+    assert "Lampas na sa probation. Article 296, formerly 281" in text
+    assert "Based on the law on December 1, 2026." in text
+    assert " ".join(real("lc-296").text.split()) in text  # short enough to show whole
+    assert "Read the whole article" not in text
+    assert marks(page) == [REGULAR]
     assert "Article 294" not in text  # found, but not used by the answer
+
+
+def claims(*pairs):
+    return [Claim(text=text, provision_id=name, quote=quote) for text, name, quote in pairs]
+
+
+def drafted(claims, answer="x"):
+    return Draft(can_answer=True, answer=answer, assumptions=[], claims=claims)
+
+
+def test_article_cited_twice_is_shown_once_with_both_notes(client, fake_ask):
+    draft = drafted(
+        claims(
+            ("Una.", "lc-296", "Probationary employment shall not exceed six (6) months"),
+            ("Iba.", "lc-294", "An employee who is unjustly dismissed from work"),
+            ("Pangalawa.", "lc-296", "shall be considered a regular employee"),
+        )
+    )
+    fake_ask.result = answered(draft=draft)
+    page = post(client, question=QUESTION)
+    text = main_text(page)
+    assert text.count("Article 296, formerly 281") == 1 and len(marks(page)) == 3
+    assert "Una. Pangalawa. Article 296" in text and text.index("Una.") < text.index("Iba.")
+
+
+def test_long_article_shows_only_the_marked_paragraphs(client, fake_ask):
+    quote = "the employer shall furnish the worker whose employment is sought to be terminated"
+    draft = drafted(claims(("Notice.", "lc-292", quote)))
+    fake_ask.result = answered(draft=draft, hits=hits("lc-292"))
+    page = post(client, question=QUESTION)
+    text = main_text(page)
+    assert "(b) Subject to the constitutional right" in text
+    assert "(a) " not in text and "… (b)" in text and "Read the whole article" in text
+    whole = html.unescape(re.sub(r"<[^>]*>", " ", page.split("<details", 1)[1]))
+    assert " ".join(real("lc-292").text.split()) in " ".join(whole.split())
+
+
+def test_long_answer_uses_the_smaller_size(client, fake_ask):
+    for length, name in ((160, "short"), (161, "short long")):
+        fake_ask.result = answered(
+            draft=drafted(answered().draft.claims, answer="x" * length), language="english"
+        )
+        assert f'<p class="{name}" lang="en">x' in post(client, question=QUESTION)
+
+
+def test_links_beside_an_answer_open_in_a_new_tab(client, fake_ask):
+    main = post(client, question=QUESTION).split("<main", 1)[1].split("</main>")[0]
+    for link in re.findall(r"<a [^>]*>", main):
+        assert 'target="_blank" rel="noopener"' in link or 'href="/"' in link
 
 
 def test_quote_that_is_not_in_the_law_is_never_shown(client, fake_ask):
@@ -350,16 +410,16 @@ def test_quote_that_is_not_in_the_law_is_never_shown(client, fake_ask):
 
 
 def test_answer_text_is_marked_with_its_language(client, fake_ask):
-    assert '<p lang="fil">Regular ka na.</p>' in post(client, question=QUESTION)
+    assert '<p class="short" lang="fil">Regular ka na.</p>' in post(client, question=QUESTION)
     fake_ask.result = answered(language="english")
-    assert "<p>Regular ka na.</p>" in post(client, question=QUESTION)
+    assert '<p class="short" lang="en">Regular ka na.</p>' in post(client, question=QUESTION)
 
 
 def test_assumptions_are_shown_only_when_there_are_some(client, fake_ask):
-    assert "What this answer assumes" not in post(client, question=QUESTION)
+    assert "This answer assumes" not in post(client, question=QUESTION)
     fake_ask.result = answered(assumptions=["Hindi ka apprentice."])
     text = main_text(post(client, question=QUESTION))
-    assert "What this answer assumes Hindi ka apprentice." in text
+    assert "This answer assumes Hindi ka apprentice." in text
 
 
 def test_follow_up_carries_the_question_and_only_the_typed_date(client, fake_ask):
@@ -391,22 +451,32 @@ def test_first_question_has_no_reply_and_no_date(client, fake_ask):
 def test_matching_articles_are_shown_when_there_is_no_answer(client):
     text = main_text(post(client, question="dismissed during probationary employment"))
     assert "We cannot write an answer right now. Please try again later." in text
-    assert "Article 296 formerly 281 Probationary Employment" in text
+    assert "Article 296, formerly 281" in text
 
 
 def test_refusal_shows_the_reason_and_no_articles(client, fake_ask):
     fake_ask.result = Outcome(
         Kind.DECLINED, same("Not covered."), hits=hits("lc-296"), event_date=DAY
     )
-    text = main_text(post(client, question=QUESTION))
+    page = post(client, question=QUESTION)
+    text = main_text(page)
     assert "Not covered." in text and "Article" not in text
+    main = page.split("<main", 1)[1]
+    assert 'href="/help"' in main and 'href="/law"' in main
 
 
 def test_article_lookup_explains_the_renumbering(client, fake_ask):
-    fake_ask.result = Outcome(Kind.ARTICLE, same(""), articles=(real("lc-282"), real("lc-297")))
+    found = (real("lc-282"), real("lc-297"))
+    fake_ask.result = Outcome(Kind.ARTICLE, same(""), articles=found)
     text = main_text(post(client, question="What does Article 282 say?"))
     assert "renumbered in 2015, so one number can mean two articles" in text
-    assert "Article 282" in text and "Article 297 formerly 282 Termination by Employer" in text
+    assert "Article 282, formerly 267" in text and "Article 297, formerly 282" in text
+
+
+def test_named_article_comes_before_the_reason_there_is_no_answer(client):
+    text = main_text(post(client, question="What does Article 282 say?"))
+    reason = text.index("We cannot write an answer right now.")
+    assert text.index("Article 297, formerly 282") < reason < text.index("Try again")
 
 
 def test_article_lookup_labels_law_that_has_ended(client, fake_ask):
@@ -418,13 +488,11 @@ def test_article_lookup_labels_law_that_has_ended(client, fake_ask):
     assert f"Replaced by a newer version on {web.long_date(ended[1].effective_to)}." in text
 
 
-def test_long_article_text_can_be_opened_in_full(client, fake_ask):
-    page = post(client, question=QUESTION)
-    assert page.count("Read the whole article") == 1
-    assert "covered by an apprenticeship agreement" in " ".join(page.split())
-    assert "covered by an apprenticeship agreement" not in main_text(page)
-    fake_ask.result = Outcome(Kind.ARTICLE, same(""), articles=(real("lc-296"),))
-    assert "Read the whole article" not in post(client, question="Article 296")
+def test_named_article_is_always_shown_whole(client, fake_ask):
+    fake_ask.result = Outcome(Kind.ARTICLE, same(""), articles=(real("lc-292"),))
+    page = post(client, question="Article 292")
+    assert "Read the whole article" not in page
+    assert " ".join(real("lc-292").text.split()) in main_text(page)
 
 
 def test_question_of_1000_characters_with_line_breaks_is_accepted(client, fake_ask):
@@ -594,8 +662,9 @@ def test_quoted_law_that_has_ended_says_so_before_the_quote(client, fake_ask):
     draft = Draft(can_answer=True, answer="x", assumptions=[], claims=[claim])
     fake_ask.result = answered(draft=draft, hits=hits("lc-61"), event_date=date(2023, 6, 1))
     text = main_text(post(client, question=QUESTION))
-    assert "Law as of June 1, 2023" in text
-    assert text.index("Repealed. This is no longer the law since") < text.index("“")
+    assert "Based on the law on June 1, 2023." in text
+    ended = text.index("Repealed. This is no longer the law since")
+    assert ended < text.index("including wage rates of apprentices")
 
 
 def test_source_opens_beside_the_answer(client, fake_ask):

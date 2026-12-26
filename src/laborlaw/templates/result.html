@@ -1,71 +1,83 @@
 {% extends "base.html" %}
-{% from "_article.html" import article %}
-{% set title = ("Sagot: Artikulo", "Answer: Artikulo") %}
+{% from "_article.html" import cited, new_tab with context %}
+{% set here = "ask" %}
+{% set title = ("Sagot sa tanong mo: Artikulo", "The answer to your question: Artikulo") if sections else ("Ang batas tungkol sa tanong mo: Artikulo", "The law about your question: Artikulo") %}
+{% set lang = "fil" if outcome.language == "taglish" else "en" if outcome.language else none %}
 {% block main %}
-{% set lang = ' lang="fil"' | safe if outcome.language == "taglish" else "" %}
-<div class="result">
-  <div class="asked">
-    <h1 class="label">You asked</h1>
-    <p>{{ question }}</p>
-    {% if original %}
-    <h2 class="label">Your reply</h2>
-    <p>{{ reply }}</p>
-    {% endif %}
-    {% if outcome.event_date and (points or outcome.kind == "provisions") %}
-    <p class="as-of">Law as of {{ outcome.event_date | long_date }}</p>
-    {% endif %}
-  </div>
-  {% if points %}
-  <div class="spread">
-    <div class="row lead">
-      <div class="says"><p{{ lang }}>{{ outcome.draft.answer }}</p></div>
-      <p class="law heading">What the Labor Code says</p>
-    </div>
-    {% for text, provision, quote in points %}
-    <div class="row">
-      <div class="says"><p{{ lang }}>{{ text }}</p></div>
-      {{ article(provision, quote, quoted=true) }}
-    </div>
-    {% endfor %}
-    {% if outcome.draft.assumptions %}
-    <div class="row">
-      <div class="says">
-        <h2 class="label">What this answer assumes</h2>
-        {% for text in outcome.draft.assumptions %}<p{{ lang }}>{{ text }}</p>{% endfor %}
-      </div>
-    </div>
-    {% endif %}
-  </div>
-  {% else %}
-  <div class="spread articles">
-    {% if outcome.message.en %}
-    <div class="row lead"><div class="says pink"><p>{{ outcome.message.en }}</p></div></div>
-    {% endif %}
-    {% if outcome.kind == "article" %}
-    <div class="row"><div class="says"><p>The Labor Code was renumbered in 2015, so one number can mean two articles.</p></div></div>
-    {% endif %}
-    {% for provision in outcome.articles %}
-    <div class="row">{{ article(provision, provision.text) }}</div>
-    {% endfor %}
-    {% if outcome.kind == "provisions" %}
-    {% for hit in outcome.hits[:5] %}
-    <div class="row">{{ article(hit.provision, hit.excerpt) }}</div>
-    {% endfor %}
-    {% endif %}
-  </div>
-  {% endif %}
-  {% if outcome.retry %}
-  <form class="retry" method="post" action="/">
-    {% if original %}
-    <input type="hidden" name="original" value="{{ original }}">
-    <input type="hidden" name="reply" value="{{ reply }}">
-    {% else %}
-    <input type="hidden" name="question" value="{{ question }}">
-    {% endif %}
-    <input type="hidden" name="event_date" value="{{ event_date }}">
-    <button type="submit">Try again</button>
-  </form>
-  {% endif %}
-  <a class="again" href="/">Ask another question</a>
+<div class="answer">
+<div class="wrap">
+<section class="asked">
+{{ t("Ang tanong mo", "Your question", tag="h1") }}
+<p>{{ question }}</p>
+{% if original %}
+{{ t("Ang sagot mo", "Your reply", tag="h2") }}
+<p>{{ reply }}</p>
+{% endif %}
+{% if outcome.event_date and (sections or outcome.kind == "provisions") %}
+{% set day = outcome.event_date | long_date %}
+{{ t("Batay sa batas noong " ~ day ~ ".", "Based on the law on " ~ day ~ ".", tag="p", class="small") }}
+{% endif %}
+</section>
+{% if sections %}
+<p class="short{% if outcome.draft.answer | length > 160 %} long{% endif %}"{% if lang %} lang="{{ lang }}"{% endif %}>{{ outcome.draft.answer }}</p>
+{% elif outcome.kind != "article" %}
+{{ t(outcome.message, tag="p", class="short long") }}
+{% elif outcome.articles | length > 1 %}
+{{ t("Pinalitan ang mga numero ng Labor Code noong 2015, kaya puwedeng dalawang artikulo ang iisang numero.", "The Labor Code was renumbered in 2015, so one number can mean two articles.", tag="p", class="short long") }}
+{% endif %}
+{% for section in sections %}
+<section class="open{% if section.notes | length == 1 %} beside{% endif %}">
+<div class="margin">{% for note in section.notes %}<p{% if lang %} lang="{{ lang }}"{% endif %}>{{ note }}</p>{% endfor %}</div>
+{{ cited(section.provision, section.lines, section.whole) }}
+</section>
+{% endfor %}
+{% for provision in outcome.articles %}
+<section class="open">{{ plain(provision) }}{{ cited(provision, provision.text | lines, true) }}</section>
+{% endfor %}
+{% if outcome.kind == "provisions" %}
+{% for hit in outcome.hits[:5] %}
+{% set whole = hit.excerpt.split() | join(" ") | length >= hit.provision.text.split() | join(" ") | length - 1 %}
+<section class="open">{{ plain(hit.provision) }}{{ cited(hit.provision, hit.excerpt | lines, whole) }}</section>
+{% endfor %}
+{% endif %}
+<section class="open after">
+<div class="margin">
+{% if sections and outcome.draft.assumptions %}
+{{ t("Ipinapalagay ng sagot na ito", "This answer assumes", tag="h2") }}
+{% for text in outcome.draft.assumptions %}<p{% if lang %} lang="{{ lang }}"{% endif %}>{{ text }}</p>{% endfor %}
+{% endif %}
+</div>
+<div class="next">
+{% if outcome.kind == "article" and outcome.message.en %}
+{{ t(outcome.message, tag="p", role="status") }}
+{% endif %}
+{% if outcome.retry %}
+<form method="post" action="/" data-wait-fil="Tinitingnan ang batas" data-wait-en="Checking the law">
+{% if original %}
+<input type="hidden" name="original" value="{{ original }}">
+<input type="hidden" name="reply" value="{{ reply }}">
+{% else %}
+<input type="hidden" name="question" value="{{ question }}">
+{% endif %}
+<input type="hidden" name="event_date" value="{{ event_date }}">
+{{ t("Subukan ulit", "Try again", tag="button", class="button", type="submit") }}
+</form>
+{% endif %}
+{{ t("Ano ang susunod?", "What next?", tag="h2") }}
+{% if outcome.kind != "declined" %}
+{{ t("Dalhin ang mga numerong ito kapag kausap mo ang HR o ang DOLE.", "Bring these article numbers when you talk to HR or DOLE.", tag="p") }}
+{% endif %}
+<p class="do">
+{{ t("I-print o i-save", "Print or save", tag="button", type="button", class="print", hidden="") if outcome.kind != "declined" }}
+<a href="/help" target="_blank" rel="noopener">{{ t("Humingi ng tulong sa DOLE", "Get help from DOLE") }} {{ new_tab("sr") }}</a>
+<a href="/law" target="_blank" rel="noopener">{{ t("Hanapin ang isang artikulo", "Find an article") }} {{ new_tab("sr") }}</a>
+{{ t("Magtanong ulit", "Ask another question", tag="a", href="/") }}
+</p>
+</div>
+</section>
+</div>
 </div>
 {% endblock %}
+{% macro plain(provision) %}
+<div class="margin">{% if provision.provision_id in texts.PLAIN %}{{ t(texts.PLAIN[provision.provision_id], tag="p") }}{% endif %}</div>
+{% endmacro %}

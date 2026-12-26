@@ -5,7 +5,7 @@ import re
 import threading
 import time
 from contextlib import asynccontextmanager
-from dataclasses import replace
+from dataclasses import dataclass, replace
 from datetime import UTC, date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Annotated, Literal
@@ -20,7 +20,7 @@ from markupsafe import Markup, escape
 from starlette.exceptions import HTTPException
 
 from laborlaw import settings, texts
-from laborlaw.answer import law_quote
+from laborlaw.answer import LIST_MARKER, marked_text
 from laborlaw.corpus import ENDED, Provision, Status
 from laborlaw.embed import Embedder
 from laborlaw.law import Law, key
@@ -35,6 +35,7 @@ HERE = Path(__file__).parent
 PHILIPPINES = timezone(timedelta(hours=8))  # no daylight saving time, and hosts run on UTC
 MAX_QUESTION_CHARS = 1_000
 MAX_REQUEST_BYTES = 20_000
+MAX_WHOLE_ARTICLE_CHARS = 1_200  # an answer shows only the marked parts of a longer one
 # The pages that the language form may go back to. A longer list would let a link leave the site.
 OUR_PAGES = re.compile(r"/(law(/(old-)?[0-9]{1,3}(-[A-Z])?)?|help|about)?")
 HEADERS = {
@@ -242,12 +243,13 @@ def check_the_law(
         # The visitor's own date only: a guessed one would override what the reply says.
         follow_up = {"original": question, "event_date": event_date, "outcome": outcome}
         return _count(_page(request, "ask.html", **follow_up), asked + 1)
-    points = _points(outcome) if outcome.kind == Kind.ANSWER else []
-    if points is None:
+    sections = _sections(outcome) if outcome.kind == Kind.ANSWER else []
+    if sections is None:
+        sections = []
         message = join(texts.UNCITED, texts.MATCHING)
         outcome = replace(outcome, kind=Kind.PROVISIONS, message=message)
     typed["question"] = original or question
-    page = _page(request, "result.html", outcome=outcome, points=points, **typed)
+    page = _page(request, "result.html", outcome=outcome, sections=sections, **typed)
     return page if outcome.retry else _count(page, asked + 1)
 
 
@@ -270,19 +272,55 @@ def _clean(text: str) -> str:
     return text.replace("\r\n", "\n").strip()
 
 
-def _points(outcome: Outcome) -> list[tuple[str, Provision, str]] | None:
-    """Each claim with its article and the law's own words. None if any words are not found."""
-    points = []
-    for claim in outcome.draft.claims:
-        for provision in (hit.provision for hit in outcome.hits):
-            if provision.provision_id == claim.provision_id and (
-                quote := law_quote(claim.quote, provision.text)
-            ):
-                points.append((claim.text, provision, quote))
-                break
-        else:
+@dataclass(frozen=True)
+class Section:
+    """One article of an answer, with everything the answer says about it."""
+
+    provision: Provision
+    notes: tuple[str, ...]
+    lines: list[list[tuple[str, bool]]]  # an empty line stands for law that is left out
+    whole: bool
+
+
+def _sections(outcome: Outcome) -> list[Section] | None:
+    """The articles in the order the answer uses them. None if any quote is not in the law."""
+    provisions = {hit.provision.provision_id: hit.provision for hit in outcome.hits}
+    claims = outcome.draft.claims
+    sections = []
+    for name in dict.fromkeys(claim.provision_id for claim in claims):
+        about = [claim for claim in claims if claim.provision_id == name]
+        if name not in provisions:
             return None
-    return points
+        text = provisions[name].text
+        if (lines := marked_text([claim.quote for claim in about], text)) is None:
+            return None
+        whole = len(text) <= MAX_WHOLE_ARTICLE_CHARS
+        notes = tuple(claim.text for claim in about)
+        shown = lines if whole else _only_marked(lines)
+        sections.append(Section(provisions[name], notes, shown, whole))
+    return sections
+
+
+def _only_marked(lines: list[list[tuple[str, bool]]]) -> list[list[tuple[str, bool]]]:
+    shown = []
+    for line in lines:
+        if any(marked for _, marked in line):
+            shown.append(line)
+        elif not shown or shown[-1]:
+            shown.append([])
+    return shown
+
+
+def _lines(text: str) -> list[list[tuple[str, bool]]]:
+    return marked_text([], text) or []
+
+
+def _marker(line: list[tuple[str, bool]]) -> tuple[str, list[tuple[str, bool]]]:
+    """The "(a)" that starts a line of a list, and the rest of the line."""
+    words, marked = line[0]
+    if not (found := LIST_MARKER.match(words)):
+        return "", line
+    return found[0].strip(), [(words[found.end() :], marked), *line[1:]]
 
 
 def status_line(provision: Provision) -> Text:
@@ -298,4 +336,4 @@ def status_line(provision: Provision) -> Text:
     )
 
 
-templates.env.filters["status_line"] = status_line
+templates.env.filters |= {"status_line": status_line, "lines": _lines, "marker": _marker}

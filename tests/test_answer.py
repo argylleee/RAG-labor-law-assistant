@@ -7,7 +7,7 @@ import pytest
 from pydantic import ValidationError
 
 from laborlaw import settings
-from laborlaw.answer import Claim, Draft, citation_problems, draft_answer, law_quote
+from laborlaw.answer import Claim, Draft, citation_problems, draft_answer, marked_text
 from laborlaw.corpus import Status, load_corpus
 from laborlaw.llm import LLM
 from laborlaw.search import Hit, estimate_tokens
@@ -346,29 +346,35 @@ def test_extra_fields_are_forbidden(model, fields):
 LAW = "No worker shall\nbe dismissed. The “Employer” shall furnish the worker a written notice."
 
 
+def quoted(quote, text):
+    """The words of the law that are marked for a quote. None if the law does not say it."""
+    shown = marked_text([quote], text)
+    return shown and " ".join(words for line in shown for words, marked in line if marked)
+
+
 def test_law_quote_returns_the_words_of_the_law_not_of_the_model():
     quote = '"the "employer" SHALL furnish the  worker"'
-    assert law_quote(quote, LAW) == "The “Employer” shall furnish the worker a written notice."
+    assert quoted(quote, LAW) == "The “Employer” shall furnish the worker a written notice."
 
 
 def test_law_quote_joins_lines():
-    assert law_quote("no worker shall be dismissed", LAW) == "No worker shall be dismissed."
+    assert quoted("no worker shall be dismissed", LAW) == "No worker shall be dismissed."
 
 
 def test_law_quote_is_none_when_the_law_does_not_say_it():
-    assert law_quote("the employer may skip the notice", LAW) is None
+    assert quoted("the employer may skip the notice", LAW) is None
 
 
 def test_law_quote_skips_a_place_that_follows_a_negation():
     banned = "It is not lawful to end employment at will."
     quote = "lawful to end employment at will"
     allowed = "It is Lawful to end employment at will here."
-    assert law_quote(quote, f"{banned} {allowed}") == allowed
-    assert law_quote(quote, banned) is None
+    assert quoted(quote, f"{banned} {allowed}") == allowed
+    assert quoted(quote, banned) is None
 
 
 def test_law_quote_keeps_the_condition_after_the_quoted_words():
-    shown = law_quote(
+    shown = quoted(
         "the employer shall not terminate the services of an employee", real("lc-294").text
     )
     assert "except for a just cause or when authorized by this Title" in shown
@@ -388,20 +394,20 @@ A fine applies."""
         (
             "to discharge a woman on account of her pregnancy",
             (
-                "It shall be unlawful for any employer: … "
+                "It shall be unlawful for any employer: "
                 "(b) To discharge a woman on account of her pregnancy."
             ),
         ),
         ("to deny benefits", "It shall be unlawful for any employer: (a) To deny benefits:"),
         (
             "in kind",
-            "It shall be unlawful for any employer: (a) To deny benefits: … (2) in kind;",
+            "It shall be unlawful for any employer: (a) To deny benefits: (2) in kind;",
         ),
         ("a fine applies", "A fine applies."),
     ],
 )
 def test_law_quote_keeps_the_line_that_opens_a_list(quote, shown):
-    assert law_quote(quote, LISTED) == shown
+    assert quoted(quote, LISTED) == shown
 
 
 def test_every_prohibited_act_is_shown_as_prohibited():
@@ -409,10 +415,37 @@ def test_every_prohibited_act_is_shown_as_prohibited():
         acts = re.findall(r"^\((?:[a-z]|\d)\) (.+)$", real(provision_id).text, re.MULTILINE)
         assert len(acts) >= 3
         for act in acts:
-            assert "unlawful" in law_quote(act, real(provision_id).text)
+            assert "unlawful" in quoted(act, real(provision_id).text)
+
+
+def test_marked_text_keeps_every_word_and_line_of_the_law():
+    for provision in CORPUS:
+        shown = marked_text([], provision.text)
+        lines = [" ".join(line.split()) for line in provision.text.splitlines() if line.strip()]
+        assert [" ".join(words for words, _ in line) for line in shown] == lines
+        assert not any(marked for line in shown for _, marked in line)
+
+
+def test_two_quotes_mark_two_places_and_neighbors_become_one():
+    quotes = ["to deny benefits", "a fine applies", "in kind"]
+    assert marked_text(quotes, LISTED) == [
+        [("The rules follow.", False), ("It shall be unlawful for any employer:", True)],
+        [("(a) To deny benefits:", True)],
+        [("(1) in cash; or", False)],
+        [("(2) in kind;", True)],
+        [("(b) To discharge a woman on account of her pregnancy.", False)],
+        [("A fine applies.", True)],
+    ]
+    assert marked_text(["one two", "three"], "One two. Three here. Four.") == [
+        [("One two. Three here.", True), ("Four.", False)]
+    ]
+
+
+def test_one_quote_that_is_not_in_the_law_leaves_nothing():
+    assert marked_text(["in kind", "the employer may skip this"], LISTED) is None
 
 
 def test_every_real_article_can_be_quoted_exactly():
-    # Guards the one-to-one character mapping that law_quote relies on.
+    # Guards the one-to-one character mapping that marked_text relies on.
     for provision in CORPUS:
-        assert law_quote(provision.text, provision.text) == " ".join(provision.text.split())
+        assert quoted(provision.text, provision.text) == " ".join(provision.text.split())

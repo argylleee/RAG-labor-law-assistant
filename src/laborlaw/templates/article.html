@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% from "_article.html" import paragraphs with context %}
+{% from "_article.html" import law_text with context %}
 {% set here = "law" %}
 {% set old, now = provision.former_number, provision.current_number %}
 {% set name = "Article " ~ now if now else "Former Article " ~ old %}
@@ -38,7 +38,7 @@
 {% if provision.status != "in_force" %}
 {{ t(provision | status_line, tag="p", class="ended") }}
 {% endif %}
-<div class="text" lang="en">{{ paragraphs(provision.text) }}</div>
+<div class="text" lang="en">{{ law_text(provision.text | lines) }}</div>
 <p class="do">
 {% if provision.provision_id in texts.PLAIN %}
 {{ t("Itanong kung sakop ka nito", "Ask if this applies to you", tag="a", class="button", href="/") }}
