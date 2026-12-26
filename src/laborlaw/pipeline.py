@@ -80,7 +80,7 @@ def ask(
         # A word search does not find an article by its number.
         named = _articles(searcher, _article_numbers(question))
         if not named.articles:
-            return without
+            return replace(without, message=join(named.message, without.message))
         message = join(named.message, _reason(error))
         return replace(named, message=message, retry=True)
 

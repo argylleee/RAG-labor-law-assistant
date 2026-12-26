@@ -147,7 +147,7 @@ footer .wrap{display:grid;gap:.6rem}footer p{max-inline-size:70ch}
 }
 @position-try --foot{inset-block-start:auto;inset-block-end:0}
 @media print{
-  header nav,.lang,button,.do,.tabs,.source a span,summary{display:none}
+  header nav,.lang,button,.do,.tabs,.source a span,.source a[href^="/law"],summary{display:none}
   *{color:#000!important;background:none!important}
   mark{text-decoration:underline;text-underline-offset:.2em}
   h1,h2{break-after:avoid}.law p{orphans:3;widows:3}

@@ -489,6 +489,7 @@ def test_named_article_is_shown_when_the_model_is_not_available(searcher, error,
 def test_unknown_article_number_falls_back_to_search_when_the_model_is_not_available(searcher):
     outcome = run(searcher, FakeLLM(ModelError("boom")), "Article 999 dismissed on probation")
     assert outcome.kind == Kind.PROVISIONS and outcome.hits
+    assert outcome.message.en.startswith("Artikulo has no Labor Code article numbered 999.")
 
 
 @pytest.mark.parametrize(

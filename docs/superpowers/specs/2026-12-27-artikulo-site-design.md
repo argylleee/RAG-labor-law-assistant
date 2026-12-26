@@ -88,7 +88,7 @@ As in the mockup. A follow-up question uses the same cover: the AI's question is
 In each section the app's explanation is in the margin and the law is in the main column, with the words relied on highlighted.
 
 - One explanation sits beside its highlight on a wide screen. Several explanations, or a browser without this feature, put them at the top of the margin. On a phone they come before the article.
-- An article of up to 1,200 characters is shown whole. A longer one shows only the paragraphs with highlights, with "Read the whole article" to open the rest in place.
+- An article of up to 2,100 characters is shown whole. A longer one shows only the paragraphs with highlights, with "Read the whole article" to open the rest in place.
 - The highlight covers whole sentences, plus the line that opens a list. This is the rule the current quote check already uses.
 - An article that is no longer in force says so above its text.
 
@@ -104,7 +104,7 @@ As in the mockup, for all 319 articles.
 
 - The old number is crossed out beside the new one. An article without an old number shows only its number.
 - If the old number now belongs to another article, a note says which one and links to it. If this article's own number used to belong to another article, a second note links to that one.
-- If the text mentions an old number, a note gives today's number. Article 292 says "notice under Article 283", so its note says that Article 283 is now 298. The data already holds these links: the rule was tried on every article and finds 16 such mentions. Mentions it cannot match get no note.
+- If the text mentions an old number, a note gives today's number. Article 292 says "notice under Article 283", so its note says that Article 283 is now 298. The data already holds these links: the rule was tried on every article and finds 21 such mentions, lists of numbers included. A list with a number that matches no link gets no note, because it was renumbered another way (Article 41). An answer shows this note too. Mentions it cannot match get no note.
 - Tabs link to the five articles before and after.
 - An article that has ended says so in red, before its text.
 
@@ -181,6 +181,7 @@ A fluent Tagalog speaker should read this whole section before release.
 | Suspended | Suspendido. Hindi ito ang batas sa ngayon. | Suspended. This is not the law right now. |
 | Old number reused | Iba na ang Article {old} ngayon: {title}. | Article {old} is a different article now: {title}. |
 | Own number reused | Kung bago mag-2015 ang papel mo, ang Article {n} doon ay Article {new} na ngayon: {title}. | If your papers are from before 2015, their Article {n} is now Article {new}: {title}. |
+| The article a note leads to has ended (added to the note) | Wala na ito sa bisa. | That article is no longer in force. |
 | Own number belonged to an ended article | Kung bago mag-2015 ang papel mo, ibang artikulo ang Article {n} doon, at wala na ito sa bisa: {title}. | If your papers are from before 2015, their Article {n} is a different article that is no longer in force: {title}. |
 | Old number in the text | Ang Article {old} na binanggit dito ay Article {new} na ngayon. | The Article {old} mentioned here is now Article {new}. |
 | Two matches | Dalawang artikulo ang may numerong {n}. Alin ang hanap mo? | Two articles have the number {n}. Which one do you need? |

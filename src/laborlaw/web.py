@@ -35,7 +35,7 @@ HERE = Path(__file__).parent
 PHILIPPINES = timezone(timedelta(hours=8))  # no daylight saving time, and hosts run on UTC
 MAX_QUESTION_CHARS = 1_000
 MAX_REQUEST_BYTES = 20_000
-MAX_WHOLE_ARTICLE_CHARS = 1_200  # an answer shows only the marked parts of a longer one
+MAX_WHOLE_ARTICLE_CHARS = 2_100  # an answer shows only the marked parts of a longer one
 # The pages that the language form may go back to. A longer list would let a link leave the site.
 OUR_PAGES = re.compile(r"/(law(/(old-)?[0-9]{1,3}(-[A-Z])?)?|help|about)?")
 HEADERS = {

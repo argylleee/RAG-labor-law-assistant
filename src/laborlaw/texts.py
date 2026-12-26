@@ -144,6 +144,7 @@ OWN_NUMBER_ENDED = Text(
     "If your papers are from before 2015, their Article {n} is a different article that is no "
     "longer in force: {title}.",
 )
+LINKED_ENDED = Text("Wala na ito sa bisa.", "That article is no longer in force.")
 OLD_NUMBER_IN_TEXT = Text(
     "Ang Article {old} na binanggit dito ay Article {new} na ngayon.",
     "The Article {old} mentioned here is now Article {new}.",

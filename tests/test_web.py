@@ -413,6 +413,22 @@ def test_long_article_shows_only_the_marked_paragraphs(client, fake_ask):
     assert " ".join(real("lc-292").text.split()) in " ".join(whole.split())
 
 
+def test_answer_translates_an_old_number_inside_the_law(client, fake_ask):
+    quote = "the employer shall furnish the worker whose employment is sought to be terminated"
+    draft = drafted(claims(("Notice.", "lc-292", quote)))
+    fake_ask.result = answered(draft=draft, hits=hits("lc-292"))
+    page = post(client, question=QUESTION)
+    assert "The Article 283 mentioned here is now Article 298." in main_text(page)
+    assert re.search(r'<a [^>]*href="/law/298"[^>]*target="_blank"', page)
+
+
+def test_retirement_pay_is_shown_with_its_exemption(client, fake_ask):
+    quote = "shall be entitled to retirement pay equivalent to at least one-half (1/2) month salary"
+    draft = drafted(claims(("Retired.", "lc-302", quote)))
+    fake_ask.result = answered(draft=draft, hits=hits("lc-302"))
+    assert "not more than ten (10) employees" in main_text(post(client, question=QUESTION))
+
+
 def test_long_answer_uses_the_smaller_size(client, fake_ask):
     for length, name in ((160, "short"), (161, "short long")):
         fake_ask.result = answered(

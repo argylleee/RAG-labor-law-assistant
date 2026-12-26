@@ -30,6 +30,9 @@
 <div class="text" lang="en">{{ law_text(provision.text | lines) }}</div>
 </details>
 {% endif %}
+{% for note, linked in request.app.state.law.mentions(provision) %}
+<p class="source">{{ t(note) }} <a href="/law/{{ linked | key }}" target="_blank" rel="noopener">{{ t("Basahin ito", "Read it") }} {{ new_tab("sr") }}</a></p>
+{% endfor %}
 <p class="source">{{ t("Pinagkunan:", "Source:") }} <a href="{{ provision.source_url }}" target="_blank" rel="noopener">{{ provision.source_title }} {{ new_tab() }}</a></p>
 </div>
 {% endmacro %}

@@ -445,6 +445,19 @@ def test_one_quote_that_is_not_in_the_law_leaves_nothing():
     assert marked_text(["in kind", "the employer may skip this"], LISTED) is None
 
 
+def test_quote_that_fits_two_rules_is_refused():
+    # Article 298 gives redundancy one month of pay per year and retrenchment half of that.
+    text = real("lc-298").text
+    unclear = "month pay for every year of service, whichever is higher"
+    assert marked_text([unclear], text) is None
+    problems = citation_problems(
+        draft(provision_id="lc-298", quote=unclear), [hit(real("lc-298"))], DAY
+    )
+    assert problems == ["claim 1 (lc-298): quote fits more than one place"]
+    clear = "one-half (1/2) month pay for every year of service, whichever is higher"
+    assert "retrenchment" in quoted(clear, text)
+
+
 def test_every_real_article_can_be_quoted_exactly():
     # Guards the one-to-one character mapping that marked_text relies on.
     for provision in CORPUS:
