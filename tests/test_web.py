@@ -1,6 +1,8 @@
 import html
 import logging
 import re
+import threading
+from concurrent.futures import ThreadPoolExecutor
 from datetime import UTC, date, datetime
 from pathlib import Path
 
@@ -309,3 +311,95 @@ def test_question_is_not_logged(client, fake_ask, caplog):
     assert "Something went wrong on our side. Please try again." in page
     assert "SECRET-QUESTION</textarea>" in page and "SECRET-CAUSE" not in page
     assert "RuntimeError" in caplog.text and "SECRET" not in caplog.text
+
+
+LIMIT = "You have asked 5 questions today. Please come back tomorrow."
+WAIT = "Someone else's question is being checked. Please try again in a minute."
+
+
+def test_sixth_question_of_the_day_is_refused(client, fake_ask):
+    for _ in range(4):
+        post(client, question=QUESTION)
+    post(client, original=QUESTION, reply="Walang dahilan")  # a reply counts too
+    page = html.unescape(post(client, status=429, question=QUESTION))
+    assert LIMIT in page and f"{QUESTION}</textarea>" in page
+    assert len(fake_ask.calls) == 5
+
+
+def test_count_restarts_on_the_next_day(client, fake_ask, monkeypatch):
+    monkeypatch.setattr(web, "today", lambda: date(2026, 12, 26))
+    for _ in range(5):
+        post(client, question=QUESTION)
+    post(client, status=429, question=QUESTION)
+    monkeypatch.setattr(web, "today", lambda: date(2026, 12, 27))
+    post(client, question=QUESTION)
+
+
+def test_refused_input_does_not_count(client, fake_ask):
+    for _ in range(5):
+        post(client, status=400)
+    for _ in range(5):
+        post(client, question=QUESTION)
+
+
+def test_cookie_holds_only_the_date_and_the_count(client, fake_ask, monkeypatch):
+    monkeypatch.setattr(web, "today", lambda: date(2026, 12, 26))
+    cookie = client.post("/", data={"question": QUESTION}).headers["set-cookie"]
+    assert re.match(r'asked="?2026-12-26:1"?;', cookie)
+    assert "HttpOnly" in cookie and "samesite=lax" in cookie.lower()
+
+
+@pytest.mark.parametrize("value", ["", "x", "{day}:x", "{day}:-5", "{day}:\u00b2", "{day}:" + "9" * 5000])
+def test_damaged_cookie_is_ignored(client, fake_ask, value):
+    cookie = f"asked={value.replace('{day}', web.today().isoformat())}".encode()
+    page = client.post("/", data={"question": QUESTION}, headers={"cookie": cookie})
+    assert page.status_code == 200 and len(fake_ask.calls) == 1
+
+
+def test_second_visitor_is_asked_to_wait(client, fake_ask, monkeypatch):
+    started, finish = threading.Event(), threading.Event()
+
+    def slow_ask(*args, **kwargs):
+        started.set()
+        assert finish.wait(10)
+        return answered()
+
+    monkeypatch.setattr(web, "ask", slow_ask)
+    with ThreadPoolExecutor() as pool:
+        first = pool.submit(client.post, "/", data={"question": QUESTION})
+        try:
+            assert started.wait(10)
+            second = client.post("/", data={"question": "Ako rin"})
+        finally:
+            finish.set()
+        assert first.result().status_code == 200
+    page = html.unescape(second.text)
+    assert second.status_code == 503 and "set-cookie" not in second.headers
+    assert WAIT in page and "Ako rin</textarea>" in page
+
+
+def test_a_crash_does_not_block_the_next_visitor(client, fake_ask):
+    fake_ask.result = RuntimeError()
+    post(client, status=500, question=QUESTION)
+    fake_ask.result = answered()
+    post(client, question=QUESTION)
+
+
+def test_oversized_request_is_refused(client, fake_ask):
+    body = b"question=" + b"x" * 19_992
+    headers = {"content-type": "application/x-www-form-urlencoded"}
+    assert len(body) == 20_001
+    assert client.post("/", content=body, headers=headers).status_code == 413
+    assert client.post("/", content=body[:-1], headers=headers).status_code == 400  # read, too long
+    assert fake_ask.calls == []
+
+
+def test_request_without_a_length_is_refused(client, fake_ask):
+    headers = {"content-type": "application/x-www-form-urlencoded"}
+    page = client.post("/", content=iter([b"question=x"]), headers=headers)
+    assert page.status_code == 411 and fake_ask.calls == []
+
+
+def test_longest_reply_fits_the_size_limit(client, fake_ask):
+    post(client, original="₱" * 1000, reply="₱" * 1000, event_date="2026-12-01")
+    assert len(fake_ask.calls) == 1

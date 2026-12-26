@@ -1,6 +1,8 @@
 """Web app."""
 
 import logging
+import re
+import threading
 import time
 from contextlib import asynccontextmanager
 from datetime import UTC, date, datetime, timedelta, timezone
@@ -24,6 +26,7 @@ log = logging.getLogger(__name__)
 HERE = Path(__file__).parent
 PHILIPPINES = timezone(timedelta(hours=8))  # no daylight saving time, and hosts run on UTC
 MAX_QUESTION_CHARS = 1_000
+MAX_REQUEST_BYTES = 20_000
 EXAMPLES = (
     "I was let go for poor performance during probation. Is that allowed?",
     "Nagsara ang kumpanya. May separation pay ba ako?",
@@ -37,6 +40,9 @@ HEADERS = {
     "Referrer-Policy": "no-referrer",
     "X-Content-Type-Options": "nosniff",
 }
+
+# The free AI limit allows about one answer a minute.
+one_at_a_time = threading.Lock()
 
 
 @asynccontextmanager
@@ -60,8 +66,14 @@ templates = Jinja2Templates(directory=HERE / "templates")
 
 
 @app.middleware("http")
-async def add_headers(request: Request, call_next):
-    response = await call_next(request)
+async def guard(request: Request, call_next):
+    length = request.headers.get("content-length", "")
+    if request.method == "POST" and not length.isdecimal():
+        response = Response("This request has no length.", 411)
+    elif request.method == "POST" and (len(length) > 9 or int(length) > MAX_REQUEST_BYTES):
+        response = Response("This is too long. Please go back and shorten it.", 413)
+    else:
+        response = await call_next(request)
     response.headers.update(HEADERS)
     if request.method == "POST":
         response.headers["Cache-Control"] = "no-store"  # phones are shared
@@ -127,6 +139,12 @@ def check_the_law(
         error = "That date does not look right. Please check it, or leave it empty."
         return refuse(error, event_date="")
 
+    asked = _asked_today(request)
+    if asked >= settings.QUESTIONS_PER_VISITOR_PER_DAY:
+        return refuse(f"You have asked {asked} questions today. Please come back tomorrow.", 429)
+    if not one_at_a_time.acquire(blocking=False):
+        error = "Someone else's question is being checked. Please try again in a minute."
+        return refuse(error, 503)
     try:
         outcome = ask(
             request.app.state.searcher,
@@ -139,16 +157,32 @@ def check_the_law(
     except Exception as error:  # noqa: BLE001
         log.error("ask failed: %s", type(error).__name__)  # the message can quote the visitor
         return refuse("Something went wrong on our side. Please try again.", 500)
+    finally:
+        one_at_a_time.release()
 
     if outcome.kind == Kind.FOLLOW_UP:
         # The visitor's own date only: a guessed one would override what the reply says.
         follow_up = {"original": question, "event_date": event_date, "outcome": outcome}
-        return _page(request, "ask.html", **follow_up)
+        return _count(_page(request, "ask.html", **follow_up), asked + 1)
     points = _points(outcome) if outcome.kind == Kind.ANSWER else []
     if points is None:
         outcome = Outcome(Kind.PROVISIONS, f"{UNCITED} {MATCHING}", hits=outcome.hits)
     typed["question"] = original or question
-    return _page(request, "result.html", outcome=outcome, points=points, **typed)
+    return _count(_page(request, "result.html", outcome=outcome, points=points, **typed), asked + 1)
+
+
+# shortcut: clearing cookies resets the count, add a server-side count if one visitor drains the
+# daily limit. Not by IP address: many mobile users in the Philippines share one.
+def _asked_today(request: Request) -> int:
+    day, _, count = request.cookies.get("asked", "").partition(":")
+    valid = day == today().isoformat() and re.fullmatch(r"[0-9]{1,3}", count)
+    return int(count) if valid else 0
+
+
+def _count(response: Response, asked: int) -> Response:
+    value = f"{today().isoformat()}:{asked}"
+    response.set_cookie("asked", value, max_age=86_400, httponly=True, samesite="lax")
+    return response
 
 
 def _clean(text: str) -> str:
