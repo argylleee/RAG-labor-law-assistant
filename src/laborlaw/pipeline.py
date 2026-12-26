@@ -95,7 +95,13 @@ def ask(
     except (LimitReached, ModelError) as error:
         day = event_date or today
         queries = [question] if reply is None else [question, reply]
-        return _without_answer(error, _search(searcher, queries, day), day)
+        without = _without_answer(error, _search(searcher, queries, day), day)
+        # A word search does not find an article by its number.
+        named = _articles(searcher, _article_numbers(question))
+        if not named.articles:
+            return without
+        message = f"{_reason(error)} {MATCHING} {named.message}".strip()
+        return replace(named, message=message, event_date=day)
 
     outcome = _outcome(searcher, llm, question, reply, facts, event_date, today)
     return replace(outcome, language=facts.language)
@@ -171,15 +177,17 @@ def _search(searcher: Searcher, queries: list[str], day: date) -> tuple[Hit, ...
 
 def _without_answer(error: LimitReached | ModelError, hits: tuple[Hit, ...], day: date) -> Outcome:
     log.warning("no written answer: %s", error)  # these messages hold no visitor text
-    if isinstance(error, ModelError):
-        reason = UNAVAILABLE
-    elif error.daily:
-        reason = PAUSED
-    else:
-        seconds = max(1, math.ceil(error.retry_after))
-        reason = f"Please try again in {seconds} second{'' if seconds == 1 else 's'}."
-    message = f"{reason} {MATCHING if hits else NONE_FOUND}"
+    message = f"{_reason(error)} {MATCHING if hits else NONE_FOUND}"
     return Outcome(Kind.PROVISIONS, message, hits=hits, event_date=day)
+
+
+def _reason(error: LimitReached | ModelError) -> str:
+    if isinstance(error, ModelError):
+        return UNAVAILABLE
+    if error.daily:
+        return PAUSED
+    seconds = max(1, math.ceil(error.retry_after))
+    return f"Please try again in {seconds} second{'' if seconds == 1 else 's'}."
 
 
 def _article_numbers(question: str) -> list[str]:

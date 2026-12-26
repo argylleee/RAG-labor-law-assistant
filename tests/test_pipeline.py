@@ -469,3 +469,18 @@ def test_outcome_carries_the_language_of_the_question(searcher, question, replie
 
 def test_outcome_has_no_language_when_the_model_was_not_reached(searcher):
     assert run(searcher, FakeLLM(ModelError("boom"))).language is None
+
+
+@pytest.mark.parametrize(
+    ("error", "reason"),
+    [(ModelError("boom"), UNAVAILABLE), (LimitReached(3600), PAUSED)],
+)
+def test_named_article_is_shown_when_the_model_is_not_available(searcher, error, reason):
+    outcome = run(searcher, FakeLLM(error), "What does Article 282 say?")
+    assert (outcome.kind, outcome.message) == (Kind.ARTICLE, f"{reason} {MATCHING}")
+    assert [p.provision_id for p in outcome.articles] == ["lc-282", "lc-297"]
+
+
+def test_unknown_article_number_falls_back_to_search_when_the_model_is_not_available(searcher):
+    outcome = run(searcher, FakeLLM(ModelError("boom")), "Article 999 dismissed on probation")
+    assert outcome.kind == Kind.PROVISIONS and outcome.hits
