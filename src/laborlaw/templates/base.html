@@ -1,21 +1,47 @@
 <!doctype html>
-<html lang="en">
+<html lang="{{ language }}">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width">
-<title>{% block title %}Tinanggal ka ba sa trabaho?{% endblock %}</title>
-<meta name="description" content="Write what happened, in English or Taglish, and see what the Philippine Labor Code says about dismissal.">
-<link rel="preload" href="/static/fonts/besley-800.woff2" as="font" type="font/woff2" crossorigin>
+{{ t(*title, tag="title") }}
+{% set about = "Tinanggal ka ba sa trabaho? Tingnan ang sinasabi ng Labor Code of the Philippines, luma man o bagong numero ng artikulo ang hawak mo." if language == "fil" else "Did you lose your job? See what the Labor Code of the Philippines says, whether you have the old or the new article number." %}
+<meta name="description" content="{{ about }}">
+<meta property="og:site_name" content="Artikulo">
+<meta property="og:title" content="{{ title | pick }}">
+<meta property="og:description" content="{{ about }}">
+<link rel="icon" href="/static/icon.svg" type="image/svg+xml">
+<link rel="preload" href="/static/fonts/besley.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="/static/page.css">
+<script src="/static/page.js" defer></script>
 </head>
 <body>
-<main class="wrap">
+<header>
+<div class="wrap">
+<a class="name" href="/">Artikulo</a>
+<nav aria-label="Artikulo">
+{% for name, address, text in (
+  ("ask", "/", ("Magtanong", "Ask")),
+  ("law", "/law", ("Ang batas", "The law")),
+  ("help", "/help", ("Tulong", "Get help")),
+  ("about", "/about", ("Tungkol", "About")),
+) %}
+{{ t(*text, tag="a", href=address, aria_current="page" if here == name else none) }}
+{% endfor %}
+</nav>
+<form class="lang" method="post" action="/language" aria-label="Wika / Language">
+<input type="hidden" name="next" value="{{ request.url.path if request.method == "GET" else "/" }}">
+<button name="lang" value="fil" lang="fil" aria-pressed="{{ "true" if language == "fil" else "false" }}">Tagalog</button>
+<button name="lang" value="en" lang="en" aria-pressed="{{ "true" if language == "en" else "false" }}">English</button>
+</form>
+</div>
+</header>
+<main>
 {% block main %}{% endblock %}
 </main>
 <footer>
 <div class="wrap">
-<p>{{ disclaimer.en }}</p>
-<p>Covers dismissals from {{ coverage_start | long_date }}. Laws last checked {{ checked_on | long_date }}.</p>
+{{ t(disclaimer, tag="p") }}
+{{ t("Huling sinuri ang mga batas noong " ~ (checked_on | long_date) ~ ".", "Laws last checked " ~ (checked_on | long_date) ~ ".", tag="p") }}
 </div>
 </footer>
 </body>

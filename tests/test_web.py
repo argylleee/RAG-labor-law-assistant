@@ -27,13 +27,105 @@ def index_dir(tmp_path_factory):
 
 
 @pytest.fixture
-def client(index_dir, monkeypatch):
-    """The app with keyword search and no AI key."""
+def tagalog(index_dir, monkeypatch):
+    """The app as a first-time visitor sees it, with keyword search and no AI key."""
     monkeypatch.setattr(web.settings, "USE_VECTORS", False)
     monkeypatch.setattr(web.settings, "INDEX_DIR", index_dir)
     monkeypatch.setattr(web.settings, "gemini_api_key", lambda: None)
     with TestClient(web.app) as client:
         yield client
+
+
+@pytest.fixture
+def client(tagalog):
+    """The same visitor after choosing English."""
+    tagalog.cookies.set("lang", "en")
+    return tagalog
+
+
+def test_pages_are_in_tagalog_until_english_is_chosen(tagalog):
+    page = tagalog.get("/").text
+    assert '<html lang="fil">' in page and "Laws last checked" not in main_and_footer(page)
+    tagalog.cookies.set("lang", "en")
+    page = tagalog.get("/").text
+    assert '<html lang="en">' in page and "Laws last checked" in main_and_footer(page)
+
+
+@pytest.mark.parametrize("value", ["xx", "", "EN"])
+def test_unknown_language_means_tagalog(tagalog, value):
+    page = tagalog.get("/", headers={"cookie": f"lang={value}"}).text
+    assert '<html lang="fil">' in page
+
+
+def test_each_text_carries_the_other_language(tagalog):
+    page = html.unescape(tagalog.get("/").text)
+    assert 'data-other="Get help">Tulong</a>' in page
+    assert 'data-other="Laws last checked September 4, 2026."' in page
+
+
+def test_text_is_escaped_in_both_places():
+    context = {"language": "en"}
+    markup = str(web.t(context, Text('<i>"', '<b>"'), tag="p", id="x"))
+    assert markup == '<p id="x" data-other="&lt;i&gt;&#34;">&lt;b&gt;&#34;</p>'
+
+
+def test_text_in_one_language_only_is_not_swapped():
+    assert "data-other" not in web.t({"language": "en"}, same("Kailan?"))
+
+
+@pytest.mark.parametrize(
+    ("next_page", "target"),
+    [
+        ("/", "/"),
+        ("/law", "/law"),
+        ("/law/297", "/law/297"),
+        ("/law/old-130", "/law/old-130"),
+        ("/help", "/help"),
+        ("//evil.example", "/"),
+        ("https://evil.example", "/"),
+        ("/\\evil.example", "/"),
+        ("/law/297\n", "/"),
+        ("/healthz", "/"),
+        ("", "/"),
+    ],
+)
+def test_language_form_returns_only_to_our_pages(tagalog, next_page, target):
+    form = {"lang": "en", "next": next_page}
+    answer = tagalog.post("/language", data=form, follow_redirects=False)
+    assert (answer.status_code, answer.headers["location"]) == (303, target)
+    assert answer.headers["set-cookie"].startswith("lang=en;")
+
+
+def test_language_form_ignores_other_languages(tagalog):
+    answer = tagalog.post("/language", data={"lang": "x\r\ny"}, follow_redirects=False)
+    assert answer.headers["set-cookie"].startswith("lang=fil;")
+
+
+def test_language_form_on_a_result_goes_back_to_ask(client, fake_ask):
+    assert 'name="next" value="/"' in post(client, question=QUESTION)
+
+
+def test_unknown_page_uses_the_site_layout(client):
+    page = client.get("/nothing")
+    assert page.status_code == 404
+    assert "Artikulo" in page.text and "This page does not exist." in page.text
+
+
+def test_head_request_to_the_home_page_works(client):  # uptime checkers send these
+    assert client.head("/").status_code == 200
+
+
+def test_file_sent_as_a_question_gets_a_page(client, fake_ask):
+    page = client.post("/", files={"question": b"SECRET"})
+    assert page.status_code == 400 and "Please write what happened first." in page.text
+    assert "SECRET" not in page.text and fake_ask.calls == []
+
+
+def test_icon_is_served_and_allowed(client):
+    page = client.get("/")
+    assert '<link rel="icon" href="/static/icon.svg"' in page.text
+    assert "img-src 'self'" in page.headers["content-security-policy"]
+    assert client.get("/static/icon.svg").headers["content-type"].startswith("image/svg+xml")
 
 
 def test_healthz_returns_the_startup_timing_without_embedding_again(monkeypatch):
@@ -84,7 +176,7 @@ def test_unknown_example_shows_an_empty_form(client, value):
 
 
 def test_footer_says_when_the_law_was_checked(client):
-    assert "Laws last checked September 4, 2026" in client.get("/").text
+    assert "Laws last checked September 4, 2026." in main_and_footer(client.get("/").text)
 
 
 def test_pages_only_load_our_own_files(client):
@@ -96,7 +188,7 @@ def test_pages_only_load_our_own_files(client):
 
 def test_style_and_fonts_are_served(client):
     assert client.get("/static/page.css").status_code == 200
-    for name in ("besley-800.woff2", "libre-franklin.woff2"):
+    for name in ("besley.woff2", "libre-franklin.woff2"):
         assert client.get(f"/static/fonts/{name}").content[:4] == b"wOF2"
 
 
@@ -157,6 +249,11 @@ def post(client, status=200, **fields):
     page = client.post("/", data=fields)
     assert page.status_code == status, page.text
     return page.text
+
+
+def main_and_footer(page):
+    """The text as shown, without the other language in the attributes."""
+    return html.unescape(re.sub(r"<[^>]*>", "", page.split("<main", 1)[1]))
 
 
 def main_text(page):
@@ -407,7 +504,8 @@ def test_oversized_request_is_refused(client, fake_ask):
     body = b"question=" + b"x" * 19_992
     headers = {"content-type": "application/x-www-form-urlencoded"}
     assert len(body) == 20_001
-    assert client.post("/", content=body, headers=headers).status_code == 413
+    page = client.post("/", content=body, headers=headers)
+    assert page.status_code == 413 and "1,000 characters" in page.text and "Artikulo" in page.text
     assert client.post("/", content=body[:-1], headers=headers).status_code == 400  # read, too long
     assert fake_ask.calls == []
 
@@ -467,7 +565,9 @@ def test_question_without_an_answer_can_be_sent_again_and_is_not_counted(client,
     fake_ask.result = Outcome(Kind.PROVISIONS, same("x"), hits=hits("lc-296"), retry=True)
     for _ in range(6):
         page = html.unescape(post(client, **fields))
-    sent = dict(re.findall(r'<input type="hidden" name="(\w+)" value="([^"]*)">', page))
+    sent = dict(
+        re.findall(r'<input type="hidden" name="(\w+)" value="([^"]*)">', page.split("<main")[1])
+    )
     assert sent == fields and ">Try again</button>" in page
     fake_ask.result = answered()
     assert "Try again" not in post(client, **sent)

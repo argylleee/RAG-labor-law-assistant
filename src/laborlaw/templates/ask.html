@@ -1,5 +1,5 @@
 {% extends "base.html" %}
-{% block title %}{% if error %}Please check: {% elif original %}One more question: {% endif %}Tinanggal ka ba sa trabaho?{% endblock %}
+{% set title = ("Tinanggal ka ba sa trabaho? Artikulo", "Did you lose your job? Artikulo") %}
 {% block main %}
 <div class="ask">
   <div class="intro">
@@ -52,7 +52,6 @@
   </ul>
   {% endif %}
 </div>
-<script src="/static/ask.js" defer></script>
 {% endblock %}
 {% macro note() %}
 <p class="note" id="note">Please leave out names and company names. This service uses AI to write the answer, and AI can make mistakes. To do this, your question is sent to another company's AI. We do not save your question.</p>

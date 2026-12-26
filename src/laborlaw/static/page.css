@@ -1,90 +1,126 @@
-/* A carbon-copy form. White is the app speaking, yellow is the law and nothing else,
-   pink means there is no written answer. */
-@font-face{font-family:"Besley";src:url(fonts/besley-800.woff2) format("woff2");font-weight:800;font-display:swap}
+/* The law is set in Besley. The app speaks in Libre Franklin.
+   Yellow marks the words an answer relies on. Red is for numbers and laws that changed. */
+@font-face{font-family:Besley;src:url(fonts/besley.woff2) format("woff2");font-weight:400 900;font-display:swap}
 @font-face{font-family:"Libre Franklin";src:url(fonts/libre-franklin.woff2) format("woff2");font-weight:400 800;font-display:swap}
-
-:root{
-  --carbon:#20307a;--carbon-deep:#172259;--ink:#161b33;--muted:#535a78;
-  --white:#fff;--yellow:#ffe57a;--yellow-edge:#dcb93a;--pink:#f8c3cd;--pink-edge:#d98b9a;
-  --side:clamp(1.1rem,3vw,2.25rem);
-  color-scheme:light;accent-color:var(--carbon);
-}
+:root{--ink:#172259;--cover:#20307a;--field:#2b3d90;--red:#c3132f;--mark:#ffe45c;--soft:#4d5680;--line:#c5cae0;color-scheme:light;accent-color:var(--cover)}
 *{box-sizing:border-box}
-body{margin:0;background:var(--carbon);color:var(--white);font:1.0625rem/1.55 "Libre Franklin",sans-serif;overflow-wrap:break-word}
-.wrap{max-inline-size:71rem;margin-inline:auto;padding-inline:clamp(1rem,4vw,2.5rem)}
-h1,h2,h3{text-wrap:balance;margin:0;font-weight:800}
-p,blockquote{margin:0;text-wrap:pretty}
-a{color:inherit;text-underline-offset:.18em}
-:focus-visible{outline:3px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 2px var(--white)}
+body{margin:0;background:#fff;color:var(--ink);font:1.0625rem/1.55 "Libre Franklin",sans-serif;overflow-wrap:break-word}
+.wrap{max-inline-size:74rem;margin-inline:auto;padding-inline:clamp(1.1rem,4vw,3rem)}
+h1,h2,p,ul,dl,dd{margin:0;padding:0}h1,h2{text-wrap:balance}p{text-wrap:pretty}ul{list-style:none}
+a{color:inherit;text-underline-offset:.2em}
+button,input,textarea{font:inherit;color:inherit;border-radius:0}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+header :focus-visible,.cover :focus-visible{outline-color:#fff}
+.sr{position:absolute;inline-size:1px;block-size:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+s{color:var(--red);text-decoration:line-through .08em rgb(195 19 47/.55)}
 
-/* Asking */
-.ask{display:grid;gap:2.25rem;padding-block:clamp(2rem,6vw,4.5rem) 3rem}
-.intro{display:grid;gap:1.1rem;align-content:start}
-.intro h1{font-family:"Besley",serif;font-size:clamp(2.5rem,1.4rem + 4.4vw,4.75rem);line-height:1;letter-spacing:-.025em}
-.intro h1.follow-up{font-size:clamp(1.9rem,1.2rem + 3vw,3.4rem);line-height:1.05}
-.intro p{font-size:1.1875rem;max-inline-size:32ch}
-.examples{margin:0;padding:0;list-style:none;display:grid;gap:.25rem;align-content:start;order:1}
-.examples a{display:block;padding-block:.6rem;max-inline-size:36ch}
-.pad{position:relative;align-self:start;color:var(--ink);background:var(--white);padding:2.6rem clamp(1.1rem,4vw,2.25rem) 2rem;margin-inline-end:16px;
-  /* the yellow and pink copies under the top sheet */
-  box-shadow:8px 8px 0 -1px var(--yellow),8px 8px 0 0 var(--yellow-edge),16px 16px 0 -1px var(--pink),16px 16px 0 0 var(--pink-edge)}
-.pad::before{content:"";position:absolute;inset:.7rem 1rem auto;block-size:.7rem;background:radial-gradient(circle at center,var(--carbon) .3rem,transparent .33rem) 0 0/1.5rem .7rem round no-repeat}
-form{display:grid;gap:1.4rem}
-.field{display:grid;gap:.4rem}
-label,.label{font-size:1.1875rem;font-weight:600;line-height:1.55}
-.note{color:var(--muted);font-size:1rem}
-.typed{color:var(--carbon)}
-.error{background:var(--pink);padding:.9rem 1.1rem;font-weight:600}
-textarea,input{font:inherit;color:var(--carbon);background:transparent;border:0;border-radius:0;inline-size:100%}
-textarea{field-sizing:content;min-block-size:7.4rem;resize:vertical;padding:0;font-size:1.25rem;line-height:2.25rem;
-  background:repeating-linear-gradient(transparent 0 calc(2.25rem - 1px),#b9c0da calc(2.25rem - 1px) 2.25rem) local}
-input[type=date]{inline-size:auto;min-inline-size:12rem;min-block-size:2.75rem;justify-self:start;padding:.5rem 0;border-block-end:2px solid var(--ink)}
-button{font:inherit;font-weight:800;font-size:1.1875rem;color:var(--white);background:var(--carbon);border:0;padding:.85rem 1.6rem;min-block-size:3rem;justify-self:start;cursor:pointer}
-button:hover{background:var(--carbon-deep)}
-button:disabled{background:var(--muted);cursor:default}
+header{background:var(--cover);color:#fff}
+header .wrap{display:flex;flex-wrap:wrap;align-items:center;gap:0 2rem;padding-block:.6rem}
+.name{font:800 1.6rem/1 Besley,serif;letter-spacing:-.02em;text-decoration:none;padding-block:.65rem}
+nav a{text-decoration:none}
+header nav{display:flex;flex-wrap:wrap;gap:0 1.5rem;margin-inline-end:auto}
+header nav a{padding-block:.6rem;border-block-end:3px solid transparent}
+header nav a[aria-current],header nav a:hover{border-color:#fff}
+.lang{display:flex}
+.lang button{background:none;border:0;padding:.6rem .5rem;min-block-size:2.75rem;cursor:pointer;color:#cfd6f7}
+.lang [aria-pressed=true]{color:#fff;font-weight:700;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:.45em}
 
-/* Results: the app's words on the white sheet, the law on the yellow one, point by point */
-.result{padding-block:clamp(1.5rem,4vw,3rem) 3rem}
-.asked{font-size:1.1875rem;max-inline-size:60ch;margin-block-end:1.75rem}
-.asked p,.typed{white-space:pre-line}
-.asked .label:not(:first-child){margin-block-start:.75rem}
-.spread{color:var(--ink)}
-.row{display:grid}
-.says{background:var(--white);padding:1.6rem var(--side);display:grid;gap:.5rem;align-content:start}
-.says p{font-size:clamp(1.1875rem,1.05rem + .5vw,1.4375rem);line-height:1.4;white-space:pre-line}
-.lead .says p{font-size:clamp(1.35rem,1.2rem + .8vw,1.75rem);line-height:1.3;font-weight:600}
-.says.pink{background:var(--pink)}
-.law{background:var(--yellow);color:var(--carbon-deep);padding:1.5rem var(--side) 1.75rem;display:grid;gap:.7rem 2rem;align-content:start}
-.law.heading{display:none}
-.num{display:flex;flex-wrap:wrap;align-items:baseline;gap:.35rem .8rem;line-height:1;font-size:1.0625rem;font-weight:400}
-.num strong{font-family:"Besley",serif;font-size:clamp(2.4rem,1.9rem + 1.8vw,3.3rem);font-weight:800;letter-spacing:-.025em}
-.title{font-weight:600;margin-block-start:.5rem}
-.words{display:grid;gap:.4rem;align-content:start}
-.words p+p{margin-block-start:.5rem}
-.law blockquote{font-size:1.125rem}
-.source,.status,.as-of{font-size:1rem}
-.status.ended{font-size:1.1875rem;font-weight:800}
-.as-of{margin-block-start:.75rem}
-.retry{margin-block-start:1.75rem}
-.retry button{color:var(--ink);background:var(--white)}
-.retry button:disabled{color:var(--white);background:var(--muted)}
-summary{cursor:pointer;padding-block:.6rem;min-block-size:2.75rem;text-decoration:underline;text-underline-offset:.18em;inline-size:fit-content}
-.again{display:inline-block;margin-block-start:1.5rem;padding-block:.6rem;font-weight:600;font-size:1.1875rem}
+/* Home: the cover, then the contents */
+.cover{background:var(--cover);color:#fff;padding-block:clamp(2rem,5vw,4rem) clamp(2.5rem,6vw,4.5rem)}
+.cover form{display:grid;gap:1.6rem 3.5rem}
+.cover h1{font:800 clamp(2.6rem,1.3rem + 4.6vw,4.7rem)/1.02 Besley,serif;letter-spacing:-.03em}
+.write{display:grid;gap:.6rem}
+textarea{inline-size:100%;background:var(--field);border:0;border-block-end:3px solid #fff;padding:.9rem 1.1rem;font-size:1.375rem;line-height:1.5;resize:vertical;field-sizing:content;min-block-size:7.6rem}
+.send{display:flex;flex-wrap:wrap;align-items:end;justify-content:space-between;gap:1.4rem;margin-block-start:1rem}
+.date{display:grid;gap:.35rem}
+.date input{background:var(--field);border:0;border-block-end:2px solid #fff;padding:.55rem .8rem;min-block-size:2.9rem;color-scheme:dark;justify-self:start}
+.cover button{background:#fff;color:var(--ink);border:0;font-weight:800;font-size:1.25rem;padding:.8rem 1.6rem;cursor:pointer}
+.cover button:hover{background:var(--mark)}
+.aside{color:#dfe4fb;max-inline-size:44ch}
 
-footer{border-block-start:1px solid #6573b8;padding-block:1.75rem 2.5rem}
-footer .wrap{display:grid;gap:.6rem 3rem}
-footer p{max-inline-size:62ch}
+.contents{padding-block:clamp(2.5rem,6vw,4.5rem);display:grid;gap:2.5rem 4.5rem}
+.contents-head{display:grid;gap:1rem;align-content:start}
+.contents h2{font-size:1.75rem;line-height:1.15;font-weight:800;letter-spacing:-.015em}
+.find{display:grid;gap:.4rem;margin-block-start:1rem}.find label{font-weight:600}
+.find div{display:flex}
+.find input{inline-size:6.5rem;border:2px solid var(--ink);padding:.5rem .75rem;min-block-size:2.9rem;font:700 1.25rem Besley,serif}
+.find button,.button,.do button{background:var(--ink);color:#fff;border:2px solid var(--ink);padding:.5rem 1.1rem;min-block-size:2.9rem;font-weight:700;cursor:pointer;text-decoration:none}
+.contents ul{display:grid;gap:.35rem}
+.contents li a{display:grid;grid-template-columns:8.2rem 1fr;gap:.2rem 1.2rem;align-items:baseline;text-decoration:none;padding-block:.65rem}
+.no{font-family:Besley,serif;white-space:nowrap;display:inline-flex;align-items:baseline;gap:.5rem;justify-content:end}
+.no s{font-size:1.3rem;font-weight:500}.no b{font-size:2.15rem;font-weight:800;line-height:1;letter-spacing:-.03em}
+.what{display:grid}.title{font:600 1.2rem/1.3 Besley,serif}
+.what>:last-child{color:var(--soft)}
+.contents li a:hover .title{background:var(--mark);justify-self:start}
 
-@media (min-width:56rem){
-  .ask{grid-template:auto 1fr/minmax(0,5fr) minmax(0,6fr);gap:2rem 4.5rem}
-  .pad{grid-area:1/2/span 2/3}
-  .examples{order:0}
-  footer .wrap{grid-template-columns:1fr 1fr}
-  .row{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}
-  .law.heading{display:block;font-size:clamp(1.5rem,1.2rem + 1.2vw,2.1rem);line-height:1.15;font-weight:800;letter-spacing:-.02em}
-  .row+.row>*{padding-block-start:1.9rem;background-image:linear-gradient(90deg,var(--rule) 55%,transparent 0);background-size:.7rem 1px;background-repeat:repeat-x}
-  .says{--rule:#aab1cc}
-  .law{--rule:#a98a1f}
-  .articles .row{grid-template-columns:minmax(0,1fr)}
-  .articles .law{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}
+/* An open page: the app's notes in the margin, the law beside them */
+.open{display:grid;gap:1rem 3.5rem;padding-block:2.2rem}
+.margin{font-size:1.1875rem;line-height:1.45}
+.law{font:400 1.1875rem/1.65 Besley,serif;display:grid;gap:.8rem;align-content:start;max-inline-size:40rem}
+.law .item{display:grid;grid-template-columns:2em 1fr}
+.law h2 a{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem 1rem;text-decoration:none}
+.law h2 .no b{font-size:2.6rem}
+mark{background:var(--mark);color:inherit;box-decoration-break:clone;-webkit-box-decoration-break:clone;padding-block:.12em}
+.do{display:flex;flex-wrap:wrap;align-items:center;gap:.8rem 1.6rem;font:600 1.0625rem/1.4 "Libre Franklin",sans-serif;margin-block-start:1rem}
+.do a:not(.button){padding-block:.7rem}
+.do .plain{background:#fff;color:var(--ink)}
+
+.asked{padding-block:2.2rem 1.4rem;display:grid;gap:.2rem}
+.asked h1{font-size:1.0625rem;font-weight:700}.asked p{font-size:1.1875rem;max-inline-size:60ch}
+.asked .small{font-size:1rem;color:var(--soft)}
+.short{font-size:clamp(1.6rem,1.2rem + 1.9vw,2.6rem);line-height:1.18;font-weight:800;letter-spacing:-.02em;max-inline-size:26ch;padding-block-end:1.4rem}
+.answer .margin>p{font-weight:600}
+.after h2{font-size:1.1875rem;margin-block-end:.3rem}.after .margin>p{font-weight:400}
+
+.heading{padding-block:clamp(1.8rem,4vw,3rem) .4rem}
+.heading h1{display:grid;gap:.6rem}
+.big{font:800 clamp(5.6rem,2rem + 15vw,12rem)/.86 Besley,serif;letter-spacing:-.05em;display:flex;align-items:baseline;gap:.18em}
+.big s{font-size:.36em;font-weight:500;letter-spacing:-.02em}
+.heading .title{font-size:clamp(1.6rem,1.2rem + 1.6vw,2.4rem);line-height:1.12;font-weight:700}
+.article .margin{display:grid;gap:1.3rem;align-content:start}
+dl{display:grid;gap:.7rem;font-size:1.0625rem}dt{color:var(--soft)}dd{font-weight:600}
+.warn{font-size:1.0625rem}
+.tabs{display:flex;flex-wrap:wrap;gap:.3rem;padding:1rem clamp(1.1rem,4vw,3rem) 2rem}
+.tabs a{font:600 1.0625rem/1 Besley,serif;padding:.85rem .7rem;border:2px solid var(--ink);min-inline-size:3.4rem;text-align:center}
+.tabs a:hover{background:var(--mark)}.tabs [aria-current]{background:var(--ink);color:#fff}
+
+/* A page with only a message */
+.plain{padding-block:clamp(2.5rem,7vw,5rem)}
+.plain h1{font:800 clamp(1.9rem,1.2rem + 3vw,3.4rem)/1.08 Besley,serif;letter-spacing:-.02em}
+
+footer{border-block-start:2px solid var(--ink);padding-block:1.6rem 2.6rem;margin-block-start:2rem}
+footer .wrap{display:grid;gap:.6rem}footer p{max-inline-size:70ch}
+
+@media (max-width:59.99rem){
+  header .wrap{gap:0 1.2rem;padding-block:.35rem 0}
+  .name{margin-inline-end:auto}
+  header nav{order:1;inline-size:100%;margin:0;gap:0 clamp(.8rem,5vw,1.6rem)}
+  .lang button:last-child{padding-inline-end:0}
+  /* The law comes before its dates and source on a small screen. */
+  .article .open{display:flex;flex-direction:column;gap:1.4rem;padding-block-start:1.2rem}
+  .article .margin{display:contents}
+  .article .law{order:1}.article dl,.article .warn{order:2}
 }
+@media (min-width:60rem){
+  .cover form{grid-template-columns:minmax(0,1fr) 17rem}.cover h1{grid-column:1/-1}
+  .aside{padding-inline-start:1.4rem;border-inline-start:1px solid #7f8cd0;align-self:start}
+  .contents{grid-template-columns:19rem minmax(0,1fr)}.contents-head{position:sticky;inset-block-start:2rem;align-self:start}
+  .open{grid-template-columns:19rem minmax(0,1fr)}
+  .open>:last-child{padding-inline-start:3.5rem;border-inline-start:1px solid var(--line);margin-block:-2.2rem;padding-block:2.2rem}
+  .open{gap:0}.margin{padding-inline-end:2.5rem}
+  .answer .margin{padding-block-start:.6rem}
+  /* The note sits beside the words it explains. Older browsers show it beside the heading. */
+  @supports (anchor-name:--m){
+    .answer .open:not(.after){position:relative;anchor-scope:--m}
+    .answer mark{anchor-name:--m}
+    .answer .open:not(.after) .margin{position:absolute;inset-inline-start:0;inline-size:19rem;inset-block-start:anchor(--m top);padding-block-start:.1rem}
+    .answer .open:not(.after) .law{grid-column:2}
+  }
+  .article .tabs{position:fixed;inset-block:5.5rem auto;inset-inline-end:0;flex-direction:column;padding:0;gap:.25rem}
+  .tabs a{padding:.6rem .8rem;border-inline-end:0;background:#fff}
+  .tabs [aria-current]{padding-inline-end:1.8rem;margin-inline-start:-1rem}
+}
+@media print{header nav,.lang,.do,.tabs,footer a{display:none}header{color:#000;background:none}mark{background:none;text-decoration:underline}}
+@media (max-width:23rem){header .wrap{column-gap:.4rem}.name{font-size:1.4rem}header nav{justify-content:space-between;gap:0 .3rem}header nav a,.lang button{font-size:.95rem}.lang button{padding-inline:.35rem}}
+@media (min-width:60rem) and (max-width:78rem){.article .law{padding-inline-end:4rem}}

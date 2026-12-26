@@ -1,0 +1,8 @@
+{% extends "base.html" %}
+{% set title = (message.fil ~ " Artikulo", message.en ~ " Artikulo") %}
+{% block main %}
+<div class="wrap plain">
+{{ t(message, tag="h1") }}
+<p class="do">{{ t("Magtanong", "Ask a question", tag="a", href="/") }} {{ t("Hanapin ang isang artikulo", "Find an article", tag="a", href="/law") }}</p>
+</div>
+{% endblock %}

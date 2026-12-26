@@ -1,6 +1,6 @@
 {% extends "base.html" %}
 {% from "_article.html" import article %}
-{% block title %}{{ "Answer" if points else "Result" }}: Tinanggal ka ba sa trabaho?{% endblock %}
+{% set title = ("Sagot: Artikulo", "Answer: Artikulo") %}
 {% block main %}
 {% set lang = ' lang="fil"' | safe if outcome.language == "taglish" else "" %}
 <div class="result">
@@ -65,7 +65,6 @@
     <input type="hidden" name="event_date" value="{{ event_date }}">
     <button type="submit">Try again</button>
   </form>
-  <script src="/static/ask.js" defer></script>
   {% endif %}
   <a class="again" href="/">Ask another question</a>
 </div>

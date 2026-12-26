@@ -8,11 +8,16 @@ from contextlib import asynccontextmanager
 from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta, timezone
 from pathlib import Path
-from typing import Annotated
+from typing import Annotated, Literal
 
 from fastapi import FastAPI, Form, Request, Response
+from fastapi.exceptions import RequestValidationError
+from fastapi.responses import RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
+from jinja2 import pass_context
+from markupsafe import Markup, escape
+from starlette.exceptions import HTTPException
 
 from laborlaw import settings, texts
 from laborlaw.answer import law_quote
@@ -34,10 +39,12 @@ EXAMPLES = (
     "Nagsara ang kumpanya. May separation pay ba ako?",
     "What does Article 282 say?",
 )
+# The pages that the language form may go back to. A longer list would let a link leave the site.
+OUR_PAGES = re.compile(r"/(law(/(old-)?[0-9]{1,3}(-[A-Z])?)?|help|about)?")
 HEADERS = {
     "Content-Security-Policy": (
         "default-src 'none'; style-src 'self'; font-src 'self'; script-src 'self'; "
-        "form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
+        "img-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
     ),
     "Referrer-Policy": "no-referrer",
     "X-Content-Type-Options": "nosniff",
@@ -71,9 +78,10 @@ templates = Jinja2Templates(directory=HERE / "templates")
 async def guard(request: Request, call_next):
     length = request.headers.get("content-length", "")
     if request.method == "POST" and not length.isdecimal():
-        response = Response("This request has no length.", 411)
+        response = _page(request, "error.html", 411, message=texts.APP_ERROR)
     elif request.method == "POST" and (len(length) > 9 or int(length) > MAX_REQUEST_BYTES):
-        response = Response("This is too long. Please go back and shorten it.", 413)
+        message = texts.TOO_LONG.format(limit=MAX_QUESTION_CHARS)
+        response = _page(request, "error.html", 413, message=message)
     else:
         response = await call_next(request)
     response.headers.update(HEADERS)
@@ -82,12 +90,38 @@ async def guard(request: Request, call_next):
     return response
 
 
-templates.env.filters["long_date"] = long_date
+@pass_context
+def pick(context, text: tuple[str, str]) -> str:
+    """The text in the visitor's language, for places that cannot hold markup."""
+    return text[context["language"] == "en"]
+
+
+@pass_context
+def t(context, fil: Text | str, en: str = "", tag: str = "span", **attributes) -> Markup:
+    """An element in the visitor's language. It carries the other one for page.js to swap in."""
+    text = fil if isinstance(fil, Text) else Text(fil, en)
+    shown, other = text if context["language"] == "fil" else reversed(text)
+    if shown != other:
+        attributes["data_other"] = other
+    listed = "".join(
+        f' {name.strip("_").replace("_", "-")}="{escape(value)}"'
+        for name, value in attributes.items()
+        if value is not None
+    )
+    return Markup(f"<{tag}{listed}>{escape(shown)}</{tag}>")
+
+
+templates.env.globals["t"] = t
+templates.env.filters |= {"long_date": long_date, "pick": pick}
 
 
 def today(now: datetime | None = None) -> date:
     """The date in the Philippines."""
     return (now or datetime.now(UTC)).astimezone(PHILIPPINES).date()
+
+
+def _language(request: Request) -> Literal["fil", "en"]:
+    return "en" if request.cookies.get("lang") == "en" else "fil"
 
 
 def _page(request: Request, name: str, status_code: int = 200, **context) -> Response:
@@ -96,6 +130,7 @@ def _page(request: Request, name: str, status_code: int = 200, **context) -> Res
         "coverage_start": settings.COVERAGE_START,
         "disclaimer": texts.DISCLAIMER,
         "examples": EXAMPLES,
+        "language": _language(request),
         "max_chars": MAX_QUESTION_CHARS,
         "today": today(),
     }
@@ -107,11 +142,34 @@ def healthz():
     return {"ok": True, "embed_ms": app.state.embed_ms}
 
 
+@app.head("/")
 @app.get("/")
 def home(request: Request, example: str = ""):
     # Links carry a number, so that no question is ever in a URL.
     question = {str(n): text for n, text in enumerate(EXAMPLES, 1)}.get(example, "")
     return _page(request, "ask.html", question=question)
+
+
+@app.exception_handler(HTTPException)
+def no_page(request: Request, error: HTTPException) -> Response:
+    page = _page(request, "error.html", error.status_code, message=texts.NOT_FOUND)
+    page.headers.update(error.headers or {})
+    return page
+
+
+@app.exception_handler(RequestValidationError)
+def not_text(request: Request, error: RequestValidationError) -> Response:
+    return _page(request, "ask.html", 400, error=texts.EMPTY_QUESTION)
+
+
+@app.post("/language")
+def choose_language(
+    lang: Annotated[str, Form()] = "", next_page: Annotated[str, Form(alias="next")] = ""
+):
+    response = RedirectResponse(next_page if OUR_PAGES.fullmatch(next_page) else "/", 303)
+    language = "en" if lang == "en" else "fil"
+    response.set_cookie("lang", language, max_age=31_536_000, samesite="lax")  # page.js reads it
+    return response
 
 
 @app.post("/")
