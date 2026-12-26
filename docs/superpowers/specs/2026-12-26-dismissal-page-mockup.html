@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Tinanggal ka ba sa trabaho?</title>
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Besley:wght@800&family=Libre+Franklin:wght@400..800&display=swap">
+<style>
+:root{
+  --carbon:#20307a; --carbon-deep:#172259; --ink:#161b33; --muted:#535a78;
+  --white:#fff; --yellow:#ffe57a; --yellow-edge:#dcb93a; --pink:#f8c3cd; --pink-edge:#d98b9a;
+  color-scheme:light; accent-color:var(--carbon);
+}
+:root{--text:"Libre Franklin";--display:"Besley";--dw:800;--track:-.025em;--h1:clamp(2.5rem,1.4rem + 4.4vw,4.75rem);--lead:1;--n:clamp(2.4rem,1.9rem + 1.8vw,3.3rem)}
+h1,.num strong,.intro h2{font-family:var(--display),sans-serif;font-weight:var(--dw)!important;letter-spacing:var(--track)!important}
+*{box-sizing:border-box}
+body{margin:0;background:var(--carbon);color:var(--white);font:1.0625rem/1.55 var(--text),sans-serif;overflow-wrap:break-word}
+.wrap{max-inline-size:71rem;margin-inline:auto;padding-inline:clamp(1rem,4vw,2.5rem)}
+h1,h2,h3{text-wrap:balance;margin:0;font-weight:800;letter-spacing:-.02em}
+p,blockquote{margin:0;text-wrap:pretty}
+h1{font-size:var(--h1);line-height:var(--lead)}
+.intro h2{font-size:calc(var(--h1)*.72)!important;line-height:calc(var(--lead) + .05)!important}
+h2{font-size:clamp(1.5rem,1.2rem + 1.2vw,2.1rem);line-height:1.15}
+a{color:inherit;text-underline-offset:.18em}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 2px var(--white)}
+[hidden]{display:none!important}
+
+/* ask */
+.ask{display:grid;gap:2.25rem;padding-block:clamp(2rem,6vw,4.5rem) 3rem}
+.intro{display:grid;gap:1.1rem;align-content:start}
+.intro p{font-size:1.1875rem;max-inline-size:32ch}
+.examples{order:1;margin:0;padding:0;list-style:none;display:grid;gap:.25rem}
+.examples a{display:block;padding-block:.6rem;max-inline-size:36ch}
+.pad{position:relative;color:var(--ink);background:var(--white);padding:2.6rem clamp(1.1rem,4vw,2.25rem) 2rem;margin-inline-end:16px;align-self:start;
+  /* the yellow and pink copies under the top sheet */
+  box-shadow:8px 8px 0 -1px var(--yellow),8px 8px 0 0 var(--yellow-edge),16px 16px 0 -1px var(--pink),16px 16px 0 0 var(--pink-edge)}
+.pad::before{content:"";position:absolute;inset:.7rem 1rem auto;block-size:.7rem;background:radial-gradient(circle at center,var(--carbon) .3rem,transparent .33rem) 0 0/1.5rem .7rem round no-repeat}
+form{display:grid;gap:1.4rem}
+.field{display:grid;gap:.4rem}
+label{font-weight:600;font-size:1.1875rem}
+.hint{color:var(--muted);font-size:1rem}
+textarea,input{font:inherit;color:var(--carbon);background:transparent;border:0;border-block-end:2px solid var(--ink);border-radius:0;padding:.5rem 0;inline-size:100%}
+textarea{field-sizing:content;min-block-size:7.4rem;resize:vertical;font-size:1.25rem;line-height:2.25rem;border:0;padding:0;
+  background:repeating-linear-gradient(transparent 0 calc(2.25rem - 1px),#b9c0da calc(2.25rem - 1px) 2.25rem) local}
+input[type=date]{inline-size:auto;min-inline-size:12rem;min-block-size:2.75rem;justify-self:start}
+button{font:inherit;font-weight:800;font-size:1.1875rem;color:var(--white);background:var(--carbon);border:0;padding:.85rem 1.6rem;min-block-size:3rem;justify-self:start;cursor:pointer}
+button:hover{background:var(--carbon-deep)}
+
+/* result: explanation on the white sheet, the law on the yellow one, line by line */
+.result{padding-block:clamp(1.5rem,4vw,3rem) 3rem}
+.asked{font-size:1.1875rem;max-inline-size:60ch;margin-block-end:1.75rem}
+.asked b{display:block;font-weight:600}
+.spread{list-style:none;margin:0;padding:0;color:var(--ink)}
+.row{display:grid}
+.says{background:var(--white);padding:1.6rem clamp(1.1rem,3vw,2.25rem)}
+.says p{font-size:clamp(1.1875rem,1.05rem + .5vw,1.4375rem);line-height:1.4}
+.lead p{font-size:clamp(1.35rem,1.2rem + .8vw,1.75rem);line-height:1.3;font-weight:600}
+.law{background:var(--yellow);color:var(--carbon-deep);padding:1.5rem clamp(1.1rem,3vw,2.25rem) 1.75rem;display:grid;gap:.7rem;align-content:start}
+.num{display:flex;flex-wrap:wrap;align-items:baseline;gap:0 .8rem;line-height:1}
+.num strong{font-size:var(--n)}
+.num span{font-size:1.0625rem}
+.law h3{font-size:1.0625rem;letter-spacing:0;font-weight:600}
+.law blockquote{font-size:1.125rem}
+summary{cursor:pointer;padding-block:.5rem;text-decoration:underline;text-underline-offset:.18em;inline-size:fit-content}
+details p{padding-block:.35rem}
+.pinksheet{background:var(--pink)}
+.row.lead .law{display:none}
+.articles .law{gap:.7rem 2rem}
+.after{display:grid;gap:.5rem;background:var(--white);color:var(--ink);padding:1.6rem clamp(1.1rem,3vw,2.25rem)}
+.after h2{font-size:1.1875rem;letter-spacing:0}
+.again{display:inline-block;margin-block-start:1.75rem;font-weight:600;font-size:1.1875rem;padding-block:.5rem}
+
+footer{border-block-start:1px solid #6573b8;padding-block:1.75rem 6rem}
+footer .wrap{display:grid;gap:.6rem 3rem}
+footer p{max-inline-size:62ch}
+
+@media (min-width:56rem){
+  .ask{grid-template:auto 1fr/minmax(0,5fr) minmax(0,6fr);gap:2rem 4.5rem}
+  .pad{grid-area:1/2/span 2/3}
+  .examples{order:0}
+  .row{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}
+  .articles .row,.articles .row.lead{grid-template-columns:1fr}
+  .articles .law{grid-template-columns:minmax(0,5fr) minmax(0,6fr)}
+  .articles .law>:not(.num,h3){grid-column:2}
+  .articles .num{grid-area:1/1}.articles h3{grid-area:2/1}.articles blockquote{grid-area:1/2/span 2/3}
+  .row+.row .says,.row+.row .law{padding-block-start:1.9rem;background-image:linear-gradient(90deg,var(--rule) 55%,transparent 0);background-size:.7rem 1px;background-repeat:repeat-x}
+  .says{--rule:#aab1cc}.law{--rule:#a98a1f}
+  .row.lead .law{display:block}
+  .after{inline-size:50%}
+  footer .wrap{grid-template-columns:1fr 1fr}
+}
+/* mockup only */
+.mock{position:fixed;inset:auto 0 0;background:#000;color:#fff;padding:.5rem 1rem;display:flex;flex-wrap:wrap;gap:.25rem 1rem;font-size:.9375rem}
+.mock a[aria-current]{font-weight:800;text-decoration:none}
+</style>
+</head>
+<body>
+<main>
+<div data-s="ask"><div class="wrap ask">
+  <div class="intro">
+    <h1 lang="fil">Tinanggal ka ba sa trabaho?</h1>
+    <p>Write what happened, in English or Taglish. See what the Labor Code says about it, word for word.</p>
+  </div>
+    <ul class="examples">
+      <li><a href="#ask">I was let go for poor performance during probation. Is that allowed?</a></li>
+      <li><a href="#ask" lang="fil">Nagsara ang kumpanya. May separation pay ba ako?</a></li>
+      <li><a href="#ask">What does Article 282 say?</a></li>
+    </ul>
+  <div class="pad"><form method="post" onsubmit="location.hash='answer';return false">
+    <div class="field"><label for="q">What happened?</label>
+      <textarea spellcheck="false" id="q" name="question" required maxlength="1000" aria-describedby="qh">Tinanggal ako after 8 months, walang notice. Legal ba yun?</textarea>
+      <p class="hint" id="qh">Please leave out names and company names. This service uses AI to write the answer, and AI can make mistakes. To do this, your question is sent to another company's AI. We do not save your question.</p></div>
+    <div class="field"><label for="d">Last day of work, if you know it</label><input id="d" name="event_date" type="date" min="2022-01-01"></div>
+    <button type="submit">Check the law</button>
+  </form></div>
+</div></div>
+
+<div data-s="answer" hidden><div class="wrap result">
+  <p class="asked" lang="fil"><b lang="en">You asked</b>Tinanggal ako after 8 months, walang notice. Legal ba yun?</p>
+  <ul class="spread">
+    <li class="row lead"><div class="says" lang="fil"><p>Hindi sapat na sabihan ka lang na tanggal ka na. Kailangan ng valid na dahilan at ng written notice.</p></div><div class="law"><h2>What the Labor Code says</h2></div></li>
+    <li class="row"><div class="says" lang="fil"><p>Kung tapos na ang probationary period mo at pinagpatuloy ka pa rin sa trabaho, regular employee ka na.</p></div>
+      <div class="law"><p class="num"><strong>Article 296</strong> <span>formerly 281</span></p><blockquote>“An employee who is allowed to work after a probationary period shall be considered a regular employee.”</blockquote>
+      <details><summary>Read the whole article</summary><p>Probationary employment shall not exceed six (6) months from the date the employee started working, unless it is covered by an apprenticeship agreement stipulating a longer period. [...]</p><p>In force since November 1, 1974. Source: <a href="https://dole.gov.ph/labor-code-of-the-philippines-2/">DOLE Labor Code, 2022 edition</a></p></details></div></li>
+    <li class="row"><div class="says" lang="fil"><p>Bago ka tanggalin, dapat kang bigyan ng written notice na nagsasabi ng dahilan.</p></div>
+      <div class="law"><p class="num"><strong>Article 292</strong> <span>formerly 277</span></p><blockquote>“the employer shall furnish the worker whose employment is sought to be terminated a written notice containing a statement of the causes for termination”</blockquote>
+      <details><summary>Read the whole article</summary><p>Full text here.</p></details></div></li>
+    <li class="row"><div class="says" lang="fil"><p>Kung hindi makatarungan ang pagtanggal sa iyo, may karapatan kang makabalik sa trabaho at makuha ang full backwages.</p></div>
+      <div class="law"><p class="num"><strong>Article 294</strong> <span>formerly 279</span></p><blockquote>“An employee who is unjustly dismissed from work shall be entitled to reinstatement without loss of seniority rights and other privileges and to his full backwages”</blockquote>
+      <details><summary>Read the whole article</summary><p>Full text here.</p></details></div></li>
+    <li class="row"><div class="says"><h2 style="font-size:1.1875rem;letter-spacing:0">What this answer assumes</h2><p lang="fil">Kamakailan lang natapos ang trabaho mo, at hindi ka apprentice.</p></div></li>
+  </ul>
+  <a class="again" href="#ask">Ask another question</a>
+</div></div>
+
+<div data-s="follow-up" hidden><div class="wrap ask">
+  <div class="intro"><h2 style="font-size:clamp(2rem,1.4rem + 2.6vw,3.4rem);line-height:1.05" lang="fil">Kailan ka natanggal, at may ibinigay bang dahilan?</h2>
+    <p>The answer depends on this. If you don’t know, say so and you will get the general rule.</p></div>
+  <div class="pad"><form onsubmit="location.hash='answer';return false">
+    <div class="field"><p style="font-weight:600">You asked</p><p lang="fil" style="color:var(--carbon)">Tinanggal ako, walang notice. Legal ba yun?</p></div>
+    <div class="field"><label for="r">Your reply</label><textarea spellcheck="false" id="r" name="reply" required maxlength="1000"></textarea></div>
+    <button type="submit">Send reply</button></form></div>
+</div></div>
+
+<div data-s="no-answer" hidden><div class="wrap result articles">
+  <p class="asked" lang="fil"><b lang="en">You asked</b>Tinanggal ako after 8 months, walang notice. Legal ba yun?</p>
+  <ul class="spread">
+    <li class="row lead"><div class="says pinksheet"><p>We have reached the limit for written answers for now. Please try again later. Here is the law that matches your question.</p></div></li>
+    <li class="row"><div class="law"><p class="num"><strong>Article 294</strong> <span>formerly 279</span></p><h3>Security of Tenure</h3><blockquote>In cases of regular employment, the employer shall not terminate the services of an employee except for a just cause or when authorized by this Title. [...]</blockquote><details><summary>Read the whole article</summary><p>Full text here.</p></details></div></li>
+    <li class="row"><div class="law"><p class="num"><strong>Article 297</strong> <span>formerly 282</span></p><h3>Termination by Employer</h3><blockquote>An employer may terminate an employment for any of the following causes: [...]</blockquote><details><summary>Read the whole article</summary><p>Full text here.</p></details></div></li>
+  </ul>
+  <a class="again" href="#ask">Ask another question</a>
+</div></div>
+</main>
+<footer><div class="wrap"><p>This is legal information, not legal advice. Court rulings can change or add to this answer. For help with your case, contact DOLE.</p><p>Covers dismissals from January 1, 2022. Laws last checked September 4, 2026.</p></div></footer>
+<nav class="mock" aria-label="Mockup states"><span>Mockup, sample answer</span><a href="#ask">Ask</a><a href="#follow-up">Follow-up</a><a href="#answer">Answer</a><a href="#no-answer">No written answer</a></nav>
+<script>
+const show=()=>{const s=location.hash.slice(1)||'ask';document.querySelectorAll('[data-s]').forEach(e=>e.hidden=e.dataset.s!==s);document.querySelectorAll('.mock a').forEach(a=>a.toggleAttribute('aria-current',a.hash==='#'+s));scrollTo(0,0)};
+addEventListener('hashchange',show);show();
+</script>
+</body></html>
