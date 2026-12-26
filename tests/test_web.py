@@ -10,7 +10,7 @@ from types import SimpleNamespace
 import pytest
 from fastapi.testclient import TestClient
 
-from laborlaw import web
+from laborlaw import settings, web
 from laborlaw.answer import Claim, Draft
 from laborlaw.corpus import load_corpus
 from laborlaw.law import key
@@ -239,6 +239,32 @@ def test_article_pages_never_call_the_ai(client):
     client.app.state.llm = None  # any use would raise
     for address in ("/law", "/law/297", "/law?number=282"):
         assert client.get(address).status_code == 200
+
+
+def test_help_gives_the_official_hotline_and_filing_page(client):
+    page = client.get("/help").text
+    assert 'href="tel:1530"' in page and 'href="https://arms.dole.gov.ph/"' in page
+    assert "1349" not in page and "December 27, 2026" in page
+
+
+def test_help_does_not_state_unconfirmed_facts(client):
+    text = main_text(client.get("/help").text)
+    assert "Ask DOLE about any fees and how long you have to file." in text
+
+
+def test_about_explains_ai_and_cookies_without_provider_names(client):
+    page = client.get("/about").text
+    text = main_text(page)
+    assert "another company's AI" in text and "two cookies" in text
+    assert f"for dates from {web.long_date(settings.COVERAGE_START)}" in text
+    assert not re.search(r"gemini|google|groq", page, re.IGNORECASE)
+
+
+@pytest.mark.parametrize("address", ["/", "/law", "/help", "/about"])
+def test_header_marks_the_current_page(client, address):
+    header = client.get(address).text.split("<main", 1)[0]
+    assert header.count('aria-current="page"') == 1
+    assert re.search(rf'<a[^>]*href="{address}"[^>]*aria-current="page"', header)
 
 
 def test_footer_says_when_the_law_was_checked(client):

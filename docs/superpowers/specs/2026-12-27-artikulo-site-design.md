@@ -228,6 +228,21 @@ A fluent Tagalog speaker should read this whole section before release.
 | Privacy | Ipinapadala ang tanong mo sa AI ng ibang kumpanya para masagot. Hindi namin ito sine-save. Dalawang cookie lang ang gamit namin: bilang ng tanong mo ngayong araw, at ang napili mong wika. | Your question is sent to another company's AI to be answered. We do not save it. We use only two cookies: how many questions you asked today, and the language you chose. |
 | Code | Bukas sa lahat ang code ng Artikulo. | Artikulo's code is open to everyone. |
 
+Row headings on both pages:
+
+| Page | Tagalog | English |
+|---|---|---|
+| Get help | Tumawag | Call |
+| Get help | Mag-file online; Buksan ang DOLE ARMS | File online; Open DOLE ARMS |
+| Get help | Pumunta sa opisina | Go in person |
+| Get help | Ano ang mangyayari | What happens |
+| About | Ano ang sakop | What it covers |
+| About | Saan galing ang batas | Where the law comes from |
+| About | Paano ginagawa ang sagot | How an answer is made |
+| About | Ano ang puwedeng magkamali | What can go wrong |
+| About | Privacy mo | Your privacy |
+| About | Code; Tingnan ang code | Code; See the code |
+
 Every other label uses the wording in the mockup.
 
 ## Constraints

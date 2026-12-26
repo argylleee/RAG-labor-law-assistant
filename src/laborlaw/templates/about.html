@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_article.html" import row with context %}
+{% set here = "about" %}
+{% set title = ("Tungkol sa Artikulo", "About Artikulo") %}
+{% set start = coverage_start | long_date %}
+{% block main %}
+<div class="wrap guide">
+{{ t("Tungkol sa Artikulo", "About Artikulo", tag="h1") }}
+{% call row("Ano ang sakop", "What it covers") %}
+{{ t("Sinasagot ng Artikulo ang mga tanong tungkol sa pagkawala ng trabaho sa private sector, para sa mga petsa mula " ~ start ~ ". Hindi nito sakop ang mga empleyado ng gobyerno, kasambahay, seafarer at OFW.", "Artikulo answers questions about losing a private-sector job, for dates from " ~ start ~ ". It does not cover government employees, domestic workers, seafarers or overseas workers.", tag="p") }}
+{% endcall %}
+{% call row("Saan galing ang batas", "Where the law comes from") %}
+{{ t("Galing ang batas sa DOLE Labor Code, 2022 edition. Galing sa Lawphil ang ilang artikulong wala na sa bisa.", "The law comes from the DOLE Labor Code, 2022 edition. Some articles that are no longer in force come from Lawphil.", tag="p") }}
+{% endcall %}
+{% call row("Paano ginagawa ang sagot", "How an answer is made") %}
+{{ t("Hinahanap namin ang mga artikulong may kinalaman sa tanong mo. AI ang nagsusulat ng paliwanag. Ipinapakita lang namin ito kung nasa batas talaga ang mga salitang pinagbatayan.", "We find the articles related to your question. AI writes the explanation. We show it only when the words it relied on are really in the law.", tag="p") }}
+{% endcall %}
+{% call row("Ano ang puwedeng magkamali", "What can go wrong") %}
+{{ t("Puwede pa ring magkamali ang paliwanag. Basahin ang batas sa tabi nito. Hindi kasama ang mga desisyon ng korte.", "The explanation can still be wrong. Read the law beside it. Court rulings are not included.", tag="p") }}
+{% endcall %}
+{% call row("Privacy mo", "Your privacy") %}
+{{ t("Ipinapadala ang tanong mo sa AI ng ibang kumpanya para masagot. Hindi namin ito sine-save. Dalawang cookie lang ang gamit namin: bilang ng tanong mo ngayong araw, at ang napili mong wika.", "Your question is sent to another company's AI to be answered. We do not save it. We use only two cookies: how many questions you asked today, and the language you chose.", tag="p") }}
+{% endcall %}
+{% call row("Code", "Code") %}
+<p>{{ t("Bukas sa lahat ang code ng Artikulo.", "Artikulo's code is open to everyone.") }} {{ t("Tingnan ang code", "See the code", tag="a", href="https://github.com/argylleee/RAG-labor-law-assistant") }}</p>
+{% endcall %}
+</div>
+{% endblock %}

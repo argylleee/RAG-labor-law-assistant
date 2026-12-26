@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% from "_article.html" import row with context %}
+{% set here = "help" %}
+{% set title = ("Humingi ng tulong sa DOLE: Artikulo", "Get help from DOLE: Artikulo") %}
+{% block main %}
+<div class="wrap guide">
+{{ t("Humingi ng tulong sa DOLE", "Get help from DOLE", tag="h1") }}
+{{ t("Libre magtanong dito, pero ang DOLE ang makakatulong sa mismong kaso mo.", "You can ask here for free, but DOLE is the one that can help with your actual case.", tag="p", class="intro") }}
+{% call row("Tumawag", "Call") %}
+<p><a class="hotline" href="tel:1530">1530</a></p>
+{{ t("Tumawag sa 1530. Bukas ito araw at gabi.", "Call 1530. It is open day and night.", tag="p") }}
+{% endcall %}
+{% call row("Mag-file online", "File online") %}
+{{ t("Mag-file ng Request for Assistance sa DOLE ARMS. Kailangan ang pangalan, petsa ng kapanganakan at gumaganang Philippine mobile number mo.", "File a Request for Assistance at DOLE ARMS. You need your name, birth date and an active Philippine mobile number.", tag="p") }}
+<p class="do">{{ t("Buksan ang DOLE ARMS", "Open DOLE ARMS", tag="a", class="button", href="https://arms.dole.gov.ph/") }}</p>
+{% endcall %}
+{% call row("Pumunta sa opisina", "Go in person") %}
+{{ t("Puwede ring mag-file sa DOLE regional o provincial office, sa NCMB, o sa NLRC regional arbitration branch.", "You can also file at a DOLE regional or provincial office, at the NCMB, or at an NLRC regional arbitration branch.", tag="p") }}
+{% endcall %}
+{% call row("Ano ang mangyayari", "What happens") %}
+{{ t("May 30 araw para magkasundo kayo ng employer mo, sa tulong ng isang opisyal. Kung hindi kayo magkasundo, ipapasa ang kaso sa tamang opisina.", "You and your employer have 30 days to reach an agreement with an officer's help. If you do not agree, the case is referred to the right office.", tag="p") }}
+{{ t("Itanong sa DOLE kung may bayad at kung hanggang kailan ka puwedeng mag-file.", "Ask DOLE about any fees and how long you have to file.", tag="p") }}
+{% endcall %}
+{% call row("Ihanda ang mga ito (mungkahi namin, hindi opisyal na listahan)", "What to prepare (our suggestion, not an official list)") %}
+<ul>
+{% for item in [
+  ("Mga numero ng artikulo na nakita mo rito", "Article numbers you found here"),
+  ("Kontrata, payslip at ID", "Your contract, payslips and ID"),
+  ("Sulat o mensahe tungkol sa pagtanggal", "Letters or messages about the dismissal"),
+  ("Petsa ng simula at huling araw mo", "Your first and last day"),
+  ("Pangalan at address ng employer", "Your employer's name and address"),
+] %}
+{{ t(*item, tag="li") }}
+{% endfor %}
+</ul>
+{% endcall %}
+{{ t("Sinuri ang mga detalyeng ito noong December 27, 2026.", "These details were checked on December 27, 2026.", tag="p", class="small") }}
+</div>
+{% endblock %}

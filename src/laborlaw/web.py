@@ -170,6 +170,16 @@ def article(request: Request, name: str):
     return _page(request, "article.html", provision=provision, **context)
 
 
+@app.get("/help")
+def get_help(request: Request):
+    return _page(request, "help.html")
+
+
+@app.get("/about")
+def about(request: Request):
+    return _page(request, "about.html")
+
+
 @app.exception_handler(HTTPException)
 def no_page(request: Request, error: HTTPException) -> Response:
     page = _page(request, "error.html", error.status_code, message=texts.NOT_FOUND)

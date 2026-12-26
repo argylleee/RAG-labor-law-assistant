@@ -63,6 +63,15 @@ textarea{inline-size:100%;background:var(--field);border:0;border-block-end:3px 
 .choice{display:grid;gap:.1rem}.choice .when{font-weight:600}
 .contents li a:hover .title{background:var(--mark);justify-self:start}
 
+/* Get help and About */
+.guide{padding-block:clamp(1.8rem,4vw,3rem)}
+.guide h1{font:800 clamp(2.1rem,1.4rem + 3vw,3.6rem)/1.04 Besley,serif;letter-spacing:-.03em}
+.guide .intro{font-size:1.25rem;max-inline-size:46ch;margin-block-start:.8rem}
+.guide h2{font-size:1.1875rem;line-height:1.35}
+.words{display:grid;gap:.8rem;align-content:start;font-size:1.1875rem;line-height:1.6}.words>*{max-inline-size:60ch;margin:0}
+.words ul{padding-inline-start:1.2em;display:grid;gap:.4rem}
+.hotline{display:inline-block;font:800 clamp(3.4rem,2.6rem + 3vw,5rem)/1 Besley,serif;letter-spacing:-.03em;color:var(--ink)}
+
 /* An open page: the app's notes in the margin, the law beside them */
 .open{display:grid;gap:1rem 3.5rem;padding-block:2.2rem}
 .margin{font-size:1.1875rem;line-height:1.45}

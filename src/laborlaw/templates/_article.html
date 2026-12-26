@@ -69,3 +69,8 @@
 {% macro renumbered() %}
 {{ t("Pinalitan ang mga numero ng Labor Code noong 2015. Kung luma ang hawak mong papel, hanapin ang numerong pula.", "The Labor Code was renumbered in 2015. If your papers use the old numbers, look for the red one.", tag="p") }}
 {% endmacro %}
+
+{# A row of the help and about pages: the heading in the margin, the text beside it. #}
+{% macro row(fil, en) %}
+<section class="open">{{ t(fil, en, tag="h2", class="margin") }}<div class="words">{{ caller() }}</div></section>
+{% endmacro %}
