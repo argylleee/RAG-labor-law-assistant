@@ -57,8 +57,8 @@ def test_healthz_returns_the_startup_timing_without_embedding_again(monkeypatch)
 
 def test_healthz_without_vectors_does_not_load_the_model(client, monkeypatch):
     monkeypatch.setattr(web, "Embedder", None)  # calling it would raise
-    with TestClient(web.app) as client:
-        assert client.get("/healthz").json() == {"ok": True, "embed_ms": None}
+    with TestClient(web.app) as restarted:
+        assert restarted.get("/healthz").json() == {"ok": True, "embed_ms": None}
 
 
 def test_home_page_asks_the_question(client):
@@ -201,7 +201,9 @@ def test_follow_up_carries_the_question_and_only_the_typed_date(client, fake_ask
 
 
 def test_reply_is_sent_with_the_original_question(client, fake_ask):
-    text = main_text(post(client, original=QUESTION, event_date="2026-12-01", reply="Walang dahilan"))
+    text = main_text(
+        post(client, original=QUESTION, event_date="2026-12-01", reply="Walang dahilan")
+    )
     call = fake_ask.calls[0]
     assert (call["question"], call["reply"]) == (QUESTION, "Walang dahilan")
     assert call["event_date"] == DAY and call["today"] == web.today()
@@ -269,7 +271,9 @@ def test_overlong_original_question_is_refused(client, fake_ask):
     assert fake_ask.calls == []
 
 
-@pytest.mark.parametrize("fields", [{}, {"question": " \r\n "}, {"original": QUESTION, "reply": " "}])
+@pytest.mark.parametrize(
+    "fields", [{}, {"question": " \r\n "}, {"original": QUESTION, "reply": " "}]
+)
 def test_blank_question_or_reply_is_refused(client, fake_ask, fields):
     page = post(client, status=400, **fields)
     assert "Please write" in page and fake_ask.calls == []
@@ -349,7 +353,9 @@ def test_cookie_holds_only_the_date_and_the_count(client, fake_ask, monkeypatch)
     assert "HttpOnly" in cookie and "samesite=lax" in cookie.lower()
 
 
-@pytest.mark.parametrize("value", ["", "x", "{day}:x", "{day}:-5", "{day}:\u00b2", "{day}:" + "9" * 5000])
+@pytest.mark.parametrize(
+    "value", ["", "x", "{day}:x", "{day}:-5", "{day}:\u00b2", "{day}:" + "9" * 5000]
+)
 def test_damaged_cookie_is_ignored(client, fake_ask, value):
     cookie = f"asked={value.replace('{day}', web.today().isoformat())}".encode()
     page = client.post("/", data={"question": QUESTION}, headers={"cookie": cookie})
