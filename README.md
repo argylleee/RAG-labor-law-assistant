@@ -6,11 +6,22 @@ This is legal information, not legal advice.
 
 The code is MIT licensed. The license does not cover the legal text.
 
+## Run it
+
+```
+docker build -t laborlaw .
+docker run --rm -p 8000:8000 laborlaw
+```
+
+Then open http://localhost:8000. Written answers need a Groq API key: put `GROQ_API_KEY=...` in a file named `.env` and add `--env-file .env` to the second command. Without a key, the page shows the matching articles and no written answer.
+
+Each visitor can ask 5 questions a day, counted in a cookie. The app checks one question at a time and does not save or log questions.
+
 ## Free hosting limits
 
 The target host has 512 MB of memory and about 0.1 CPU. Vector search stays on only if the container stays up, peaks under 420,000,000 bytes and embeds one short query in under 3,000 ms.
 
-On 2026-12-26 a local container with these limits peaked at 275,714,048 bytes, embedded the query in 6 ms and took about 40 seconds to start. `USE_VECTORS` in `src/laborlaw/settings.py` therefore stays `True`. This has not been confirmed on the real host. To measure it again:
+On 2026-12-26 a local container with these limits peaked at 285,655,040 bytes after three questions without an API key, embedded the query in 99 ms and took about 40 seconds to start. `USE_VECTORS` in `src/laborlaw/settings.py` therefore stays `True`. This has not been confirmed on the real host. To measure it again:
 
 ```bash
 docker build -t laborlaw .
