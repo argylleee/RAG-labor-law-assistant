@@ -133,6 +133,10 @@ def real_searcher(tmp_path_factory):
     return Searcher(out, None)
 
 
+def test_checked_on_is_the_oldest_check(index, corpus):
+    assert Searcher(index, None).checked_on == min(p.status_checked_on for p in corpus)
+
+
 def ids(hits):
     return [h.provision.provision_id for h in hits]
 

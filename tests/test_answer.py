@@ -6,7 +6,7 @@ import pytest
 from pydantic import ValidationError
 
 from laborlaw import settings
-from laborlaw.answer import Claim, Draft, citation_problems, draft_answer
+from laborlaw.answer import Claim, Draft, citation_problems, draft_answer, law_quote
 from laborlaw.corpus import Status, load_corpus
 from laborlaw.llm import LLM
 from laborlaw.search import Hit, estimate_tokens
@@ -340,3 +340,35 @@ def test_prompt_fits_the_minute_limit(spy_llm):
 def test_extra_fields_are_forbidden(model, fields):
     with pytest.raises(ValidationError):
         model(**fields, advice="sue them")
+
+
+LAW = "No worker shall\nbe dismissed. The “Employer” shall furnish the worker a written notice."
+
+
+def test_law_quote_returns_the_words_of_the_law_not_of_the_model():
+    quote = '"the "employer" SHALL furnish the  worker"'
+    assert law_quote(quote, LAW) == "The “Employer” shall furnish the worker"
+
+
+def test_law_quote_joins_lines():
+    assert law_quote("no worker shall be dismissed", LAW) == "No worker shall be dismissed"
+
+
+def test_law_quote_is_none_when_the_law_does_not_say_it():
+    assert law_quote("the employer may skip the notice", LAW) is None
+
+
+def test_law_quote_skips_a_place_that_follows_a_negation():
+    banned = "It is not lawful to end employment at will."
+    quote = "lawful to end employment at will"
+    assert law_quote(quote, f"{banned} It is Lawful to end employment at will here.") == (
+        "Lawful to end employment at will"
+    )
+    assert law_quote(quote, banned) is None
+
+
+def test_every_real_article_can_be_quoted_exactly():
+    # Guards the one-to-one character mapping that law_quote relies on.
+    for provision in CORPUS:
+        words = " ".join(provision.text.split())
+        assert law_quote(words, provision.text) == words.strip(" '\"‘’“”").rstrip(" '\"’”.,;:!?")

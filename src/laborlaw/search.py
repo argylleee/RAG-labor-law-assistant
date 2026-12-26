@@ -185,6 +185,7 @@ class Searcher:
     def __init__(self, index_dir: Path, embedder: Embedder | None):
         self._embedder = embedder
         self._corpus = load_corpus(index_dir / "provisions.json")
+        self.checked_on = min(p.status_checked_on for p in self._corpus)
         self._db_uri = (index_dir / "chunks.db").resolve().as_uri() + "?mode=ro"
         # (position of the provision in the corpus, its units), in the order of the database rows
         self._chunks = [(i, chunk) for i, p in enumerate(self._corpus) for chunk in _chunks(p)]

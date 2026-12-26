@@ -122,8 +122,7 @@ def citation_problems(draft: Draft, hits: list[Hit], day: date) -> list[str]:
             for hit in hits
             if hit.provision.provision_id == claim.provision_id and hit.provision.in_force_on(day)
         ]
-        # A model may wrap a quote in quote marks or end it with its own punctuation.
-        quote = _normal(claim.quote).lstrip(" '").rstrip(" '.,;:!?")
+        quote = _trimmed(claim.quote)
         if not texts:
             problems.append(f"{name}: not among the provisions in force on {day}")
         elif len(quote) < MIN_QUOTE_CHARS:
@@ -133,6 +132,22 @@ def citation_problems(draft: Draft, hits: list[Hit], day: date) -> list[str]:
         elif all(NEGATION.search(text) for text in before):
             problems.append(f"{name}: quote starts after a negating word")
     return problems
+
+
+def law_quote(quote: str, text: str) -> str | None:
+    """The quote as `text` prints it, on one line. None if the law does not say it."""
+    wanted = _trimmed(quote)
+    # _normal keeps the number of characters, so a position in it is a position in the law.
+    printed = " ".join(text.split())
+    for before in _text_before(wanted, [_normal(text)]):
+        if not NEGATION.search(before):
+            return printed[len(before) : len(before) + len(wanted)]
+    return None
+
+
+def _trimmed(quote: str) -> str:
+    # A model may wrap a quote in quote marks or end it with its own punctuation.
+    return _normal(quote).lstrip(" '").rstrip(" '.,;:!?")
 
 
 def _text_before(quote: str, texts: list[str]) -> list[str]:
