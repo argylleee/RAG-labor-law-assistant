@@ -22,10 +22,16 @@ document.querySelector(".lang").addEventListener("submit", (event) => {
 // Shows that the question is being checked, and prevents sending it twice.
 const waiting = document.querySelector("form[data-wait-fil]");
 const send = waiting?.querySelector("button");
-const label = send?.innerHTML;
+const other = () => (page.lang === "en" ? "fil" : "en");
+const label = send && { [page.lang]: send.textContent, [other()]: send.dataset.other };
+// Sets both languages, so that a switch still finds the right words.
+function say(words) {
+  send.textContent = words[page.lang];
+  send.dataset.other = words[other()];
+}
 waiting?.addEventListener("submit", () => {
   send.disabled = true;
-  send.textContent = page.lang === "en" ? waiting.dataset.waitEn : waiting.dataset.waitFil;
+  say({ fil: waiting.dataset.waitFil, en: waiting.dataset.waitEn });
 });
 
 for (const button of document.querySelectorAll("button.print")) {
@@ -38,7 +44,7 @@ addEventListener("pageshow", (event) => {
   if (!event.persisted) return;
   if (send) {
     send.disabled = false;
-    send.innerHTML = label;
+    say(label);
   }
   const chosen = document.cookie.match(/(?:^|; )lang=(fil|en)(?:;|$)/);
   if (chosen) show(chosen[1]);

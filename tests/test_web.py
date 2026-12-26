@@ -218,7 +218,7 @@ def test_number_with_one_meaning_opens_the_article(client, typed, name):
     assert (page.status_code, page.headers["location"]) == (303, f"/law/{name}")
 
 
-@pytest.mark.parametrize("typed", ["999", '"><script>x', "9" * 5000])
+@pytest.mark.parametrize("typed", ["999", "1,000", "Article 1.000", '"><script>x', "9" * 5000])
 def test_unknown_number_says_so_and_keeps_the_box(client, typed):
     page = client.get("/law", params={"number": typed})
     assert page.status_code == 404 and "Artikulo has no Labor Code article numbered" in page.text

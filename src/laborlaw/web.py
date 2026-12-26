@@ -150,7 +150,8 @@ def home(request: Request):
 def the_law(request: Request, number: str = ""):
     if not number.strip():
         return _page(request, "law.html", articles=request.app.state.law.articles)
-    # People also type "Article 297".
+    # People also type "Article 297". "1,000" is one number, not Article 1.
+    number = re.sub(r"(?<=[0-9])[,.](?=[0-9]{3}(?![0-9]))", "", number)
     found = re.search(r"[0-9]+(-[a-z])?", number, re.IGNORECASE)
     wanted = (found[0] if found else number.strip())[:20].upper()
     matches = request.app.state.searcher.lookup_article(wanted)
