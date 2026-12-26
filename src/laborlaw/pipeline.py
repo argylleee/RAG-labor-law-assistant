@@ -4,36 +4,40 @@ import logging
 import math
 import re
 from collections.abc import Iterable
-from dataclasses import dataclass
+from dataclasses import dataclass, replace
 from datetime import date
 from enum import StrEnum
+from typing import Literal
 
 from laborlaw import settings
 from laborlaw.answer import Draft, citation_problems, draft_answer
 from laborlaw.corpus import Provision
 from laborlaw.llm import LLM, LimitReached, ModelError
 from laborlaw.search import Hit, Searcher, SearchOptions
-from laborlaw.understand import understand
+from laborlaw.understand import Understanding, understand
 
 log = logging.getLogger(__name__)
 
-DISMISSAL_ONLY = "This version covers dismissal only."
+DISMISSAL_ONLY = (
+    "This service only covers losing your job. It cannot answer questions about pay or leave yet."
+)
 OUT_OF_SCOPE = (
-    "This app covers dismissal under the Philippine Labor Code only. Another law, a DOLE order "
-    "or a court ruling may apply to your question."
+    "This service only covers losing your job under the Philippine Labor Code. Another law, a "
+    "DOLE order or a court ruling may apply to your question."
 )
 NOT_SETTLED = (
-    "The Labor Code articles in this app do not settle this question. Another law, a DOLE order "
-    "or a court ruling may apply."
+    "The Labor Code articles in this service do not clearly answer your question. Another law, a "
+    "DOLE order or a court ruling may apply."
 )
-PAUSED = "Written answers are paused until the free daily limit resets."
-UNAVAILABLE = "No written answer is shown because the answer service is not available."
-UNCITED = "No written answer is shown because it did not pass the citation check."
+PAUSED = "We have reached the limit for written answers for now. Please try again later."
+UNAVAILABLE = "We cannot write an answer right now. Please try again later."
+UNCITED = (
+    "We wrote an answer but could not match it to the exact words of the law, so we are not "
+    "showing it."
+)
 # How a message without a written answer ends, with and without law to show.
 MATCHING = "Here is the law that matches your question."
-NONE_FOUND = "No matching article was found. Try again later, or ask in English."
-# After a minute limit the message already says when to try again.
-NONE_FOUND_YET = "No matching article was found. Asking in English may help."
+NONE_FOUND = "We did not find a matching article. Asking in English may help."
 
 MAX_ARTICLES = 10
 # Atomic, so that "30 days" cannot be read as article 3 nor "1,000" as article 1.
@@ -69,6 +73,8 @@ class Outcome:
     hits: tuple[Hit, ...] = ()
     articles: tuple[Provision, ...] = ()
     event_date: date | None = None
+    # Of the question. None if the model did not read it.
+    language: Literal["english", "taglish"] | None = None
 
 
 def ask(
@@ -91,6 +97,19 @@ def ask(
         queries = [question] if reply is None else [question, reply]
         return _without_answer(error, _search(searcher, queries, day), day)
 
+    outcome = _outcome(searcher, llm, question, reply, facts, event_date, today)
+    return replace(outcome, language=facts.language)
+
+
+def _outcome(
+    searcher: Searcher,
+    llm: LLM,
+    question: str,
+    reply: str | None,
+    facts: Understanding,
+    event_date: date | None,
+    today: date,
+) -> Outcome:
     if facts.topic == "out_of_scope":
         return Outcome(Kind.DECLINED, OUT_OF_SCOPE)
     if facts.topic in ("wages", "leave"):
@@ -148,7 +167,6 @@ def _search(searcher: Searcher, queries: list[str], day: date) -> tuple[Hit, ...
 
 def _without_answer(error: LimitReached | ModelError, hits: tuple[Hit, ...], day: date) -> Outcome:
     log.warning("no written answer: %s", error)  # these messages hold no visitor text
-    none_found = NONE_FOUND
     if isinstance(error, ModelError):
         reason = UNAVAILABLE
     elif error.daily:
@@ -156,8 +174,7 @@ def _without_answer(error: LimitReached | ModelError, hits: tuple[Hit, ...], day
     else:
         seconds = max(1, math.ceil(error.retry_after))
         reason = f"Please try again in {seconds} second{'' if seconds == 1 else 's'}."
-        none_found = NONE_FOUND_YET
-    message = f"{reason} {MATCHING if hits else none_found}"
+    message = f"{reason} {MATCHING if hits else NONE_FOUND}"
     return Outcome(Kind.PROVISIONS, message, hits=hits, event_date=day)
 
 

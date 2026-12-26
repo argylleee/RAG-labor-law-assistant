@@ -16,9 +16,9 @@ TODAY = date(2026, 12, 25)
 QUESTION = "I was dismissed during probationary employment after eight months"
 QUOTE = "shall not exceed six (6) months from the date the employee started working"
 MATCHING = "Here is the law that matches your question."
-NONE_FOUND = "No matching article was found. Try again later, or ask in English."
-PAUSED = "Written answers are paused until the free daily limit resets."
-UNAVAILABLE = "No written answer is shown because the answer service is not available."
+NONE_FOUND = "We did not find a matching article. Asking in English may help."
+PAUSED = "We have reached the limit for written answers for now. Please try again later."
+UNAVAILABLE = "We cannot write an answer right now. Please try again later."
 
 
 class SpySearcher(Searcher):
@@ -196,7 +196,9 @@ def test_wages_and_leave_are_declined(searcher, topic):
     llm = FakeLLM(facts(topic=topic))
     outcome = run(searcher, llm)
     assert (outcome.kind, llm.calls) == (Kind.DECLINED, 1)
-    assert outcome.message == "This version covers dismissal only."
+    assert outcome.message == (
+        "This service only covers losing your job. It cannot answer questions about pay or leave yet."
+    )
     assert outcome.event_date is None
 
 
@@ -386,7 +388,8 @@ def test_failed_citation_check_shows_the_law_and_logs_no_visitor_text(searcher, 
         outcome = run(searcher, llm, f"{QUESTION} SECRET-QUESTION", reply="SECRET-REPLY")
     assert (outcome.kind, llm.calls) == (Kind.PROVISIONS, 2)
     assert outcome.message == (
-        "No written answer is shown because it did not pass the citation check. " + MATCHING
+        "We wrote an answer but could not match it to the exact words of the law, "
+        "so we are not showing it. " + MATCHING
     )
     assert len(warnings(caplog)) == 1
     assert outcome.hits and outcome.draft is None
@@ -424,9 +427,7 @@ def test_unavailable_model_still_shows_the_law(searcher, caplog, error, reason, 
 def test_message_without_hits_promises_no_law(searcher, error, reason):
     outcome = run(searcher, FakeLLM(error), "zzzz")
     assert (outcome.kind, outcome.hits) == (Kind.PROVISIONS, ())
-    minute = isinstance(error, LimitReached) and not error.daily
-    ending = "No matching article was found. Asking in English may help." if minute else NONE_FOUND
-    assert outcome.message == f"{reason} {ending}"
+    assert outcome.message == f"{reason} {NONE_FOUND}"
 
 
 @pytest.mark.parametrize(
@@ -440,3 +441,23 @@ def test_search_without_the_first_call_uses_the_raw_text(searcher, reply, querie
 def test_a_bug_is_not_hidden(searcher):
     with pytest.raises(RuntimeError):
         run(searcher, FakeLLM(RuntimeError("bug")))
+
+
+@pytest.mark.parametrize(
+    ("question", "replies", "kind"),
+    [
+        (QUESTION, [facts(language="taglish"), draft()], Kind.ANSWER),
+        (QUESTION, [missing(language="taglish")], Kind.FOLLOW_UP),
+        (QUESTION, [facts(language="taglish", topic="wages")], Kind.DECLINED),
+        (QUESTION, [facts(language="taglish", event_date=date(2020, 1, 1))], Kind.DECLINED),
+        ("Ano ang Article 282?", [facts(language="taglish", topic="article_lookup")], Kind.ARTICLE),
+        (QUESTION, [facts(language="taglish"), ModelError("boom")], Kind.PROVISIONS),
+    ],
+)
+def test_outcome_carries_the_language_of_the_question(searcher, question, replies, kind):
+    outcome = run(searcher, FakeLLM(*replies), question)
+    assert (outcome.kind, outcome.language) == (kind, "taglish")
+
+
+def test_outcome_has_no_language_when_the_model_was_not_reached(searcher):
+    assert run(searcher, FakeLLM(ModelError("boom"))).language is None
