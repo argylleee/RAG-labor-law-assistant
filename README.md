@@ -1,10 +1,19 @@
-# laborlaw
+# Artikulo
 
-A free, open source web app that answers English and Taglish questions about dismissal under the Philippine Labor Code.
+A free, open source website that answers English and Taglish questions about dismissal under the Philippine Labor Code. It shows each answer beside the exact words of the law.
 
 This is legal information, not legal advice.
 
 The code is MIT licensed. The license does not cover the legal text.
+
+## Pages
+
+The site is in Tagalog and English.
+
+- `/` asks a question and shows the answer.
+- `/law` lists all 319 articles, and `/law/297` shows one. Search accepts numbers from before and after the 2015 renumbering. These pages do not use AI.
+- `/help` explains how to reach DOLE.
+- `/about` explains what the site covers and how it handles questions.
 
 ## Run it
 

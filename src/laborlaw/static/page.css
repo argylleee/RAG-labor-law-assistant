@@ -44,7 +44,7 @@ textarea{inline-size:100%;background:var(--field);border:0;border-block-end:3px 
 .cover button:disabled{background:#cfd6f7;cursor:default}
 .aside{color:#dfe4fb;max-inline-size:44ch}
 
-.contents{padding-block:clamp(2.5rem,6vw,4.5rem);display:grid;gap:2.5rem 4.5rem}
+.contents{padding-block:clamp(2.5rem,6vw,4.5rem);display:grid;grid-template-columns:minmax(0,1fr);gap:2.5rem 4.5rem}
 .contents-head{display:grid;gap:1rem;align-content:start}
 .contents h2{font-size:1.75rem;line-height:1.15;font-weight:800;letter-spacing:-.015em}
 .find{display:grid;gap:.4rem;margin-block-start:1rem}.find label{font-weight:600}
@@ -52,10 +52,10 @@ textarea{inline-size:100%;background:var(--field);border:0;border-block-end:3px 
 .find input{inline-size:6.5rem;border:2px solid var(--ink);padding:.5rem .75rem;min-block-size:2.9rem;font:700 1.25rem Besley,serif}
 .find button,.button,.do button{background:var(--ink);color:#fff;border:2px solid var(--ink);padding:.5rem 1.1rem;min-block-size:2.9rem;font-weight:700;cursor:pointer;text-decoration:none}
 .contents ul{display:grid;gap:.35rem}
-.contents li a{display:grid;grid-template-columns:8.2rem 1fr;gap:.2rem 1.2rem;align-items:baseline;text-decoration:none;padding-block:.65rem}
+.contents li a{display:grid;grid-template-columns:8.2rem minmax(0,1fr);gap:.2rem 1.2rem;align-items:baseline;text-decoration:none;padding-block:.65rem}
 .no{font-family:Besley,serif;white-space:nowrap;display:inline-flex;align-items:baseline;gap:.5rem;justify-content:end}
 .no s{font-size:1.3rem;font-weight:500}.no b{font-size:2.15rem;font-weight:800;line-height:1;letter-spacing:-.03em}
-.what{display:grid}.title{font:600 1.2rem/1.3 Besley,serif}
+.what{display:grid;grid-template-columns:minmax(0,1fr);overflow-wrap:break-word}.title{font:600 1.2rem/1.3 Besley,serif}
 .what>:not(.title){color:var(--soft)}
 .what .ended,p.ended{color:var(--red);font-weight:600}
 .lists{display:grid;gap:1.6rem}.lists section+section{margin-block-start:2.5rem}.lists h2{margin-block-end:.8rem}
@@ -102,7 +102,7 @@ mark{background:var(--mark);color:inherit;box-decoration-break:clone;-webkit-box
 .big s{font-size:.36em;font-weight:500;letter-spacing:-.02em}
 .heading .title{font-size:clamp(1.6rem,1.2rem + 1.6vw,2.4rem);line-height:1.12;font-weight:700}
 .article .margin{display:grid;gap:1.3rem;align-content:start}
-dl{display:grid;gap:.7rem;font-size:1.0625rem}dt{color:var(--soft)}dd{font-weight:600}
+dl{display:grid;gap:.7rem;font-size:1.0625rem}dt{color:var(--soft)}dd{font-weight:600}dd a{display:inline-block;padding-block:.65rem;margin-block:-.4rem}
 .warn{font-size:1.0625rem;display:grid;gap:.7rem}
 .tabs{display:flex;flex-wrap:wrap;gap:.3rem;padding:1rem clamp(1.1rem,4vw,3rem) 2rem}
 .tabs a{font:600 1.0625rem/1 Besley,serif;padding:.85rem .7rem;border:2px solid var(--ink);min-inline-size:3.4rem;text-align:center}
@@ -146,6 +146,12 @@ footer .wrap{display:grid;gap:.6rem}footer p{max-inline-size:70ch}
   .tabs [aria-current]{padding-inline-end:1.8rem;margin-inline-start:-1rem}
 }
 @position-try --foot{inset-block-start:auto;inset-block-end:0}
-@media print{header nav,.lang,.do,.tabs,footer a{display:none}header{color:#000;background:none}mark{background:none;text-decoration:underline}}
-@media (max-width:23rem){header .wrap{column-gap:.4rem}.name{font-size:1.4rem}header nav{justify-content:space-between;gap:0 .3rem}header nav a,.lang button{font-size:.95rem}.lang button{padding-inline:.35rem}}
+@media print{
+  header nav,.lang,button,.do,.tabs,.source a span,summary{display:none}
+  *{color:#000!important;background:none!important}
+  mark{text-decoration:underline;text-underline-offset:.2em}
+  h1,h2{break-after:avoid}.law p{orphans:3;widows:3}
+  .open{padding-block:1.2rem}.answer .margin>p{border-inline-start:2px solid;padding-inline-start:.7rem}
+}
+@media (max-width:23rem){.contents li a{grid-template-columns:minmax(0,1fr)}.contents .no{justify-content:start}header .wrap{column-gap:.4rem}.name{font-size:1.4rem;padding-block:.75rem}header nav{justify-content:space-between;gap:0 .3rem}header nav a,.lang button{font-size:.95rem}.lang button{padding-inline:.35rem}}
 @media (min-width:60rem) and (max-width:78rem){.article .law{padding-inline-end:4rem}}

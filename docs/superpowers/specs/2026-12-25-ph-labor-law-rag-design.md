@@ -268,15 +268,17 @@ Compare retrieval metrics for all search variants. These run on the owner's PC w
 
 ## App
 
-One page contains:
+The site is called Artikulo. Its design is in [2026-12-27-artikulo-site-design.md](2026-12-27-artikulo-site-design.md). It has these pages in Tagalog and English:
 
-- a question box with optional event date and work location
-- example questions in English and Taglish
-- the answer, its assumptions, and expandable citations
-- the date the laws were last checked
-- a notice that this is legal information and not legal advice, with a pointer to DOLE for help
+- **Ask:** a question box with an optional last day of work, and the nine dismissal articles
+- **Answer:** the explanation beside the law, with the words it relies on marked
+- **The law:** every article on its own page, found by its old or new number, without AI
+- **Get help:** how to reach DOLE and what to prepare
+- **About:** what the site covers, how it works, and privacy
 
-A second page shows the evaluation results, experiments, and real failures.
+Every page shows the date the laws were last checked and says that this is legal information and not legal advice.
+
+A later page shows the evaluation results, experiments, and real failures.
 
 The app must work on a phone and with a keyboard and screen reader.
 
