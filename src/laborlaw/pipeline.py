@@ -36,7 +36,7 @@ UNCITED = (
     "showing it."
 )
 # How a message without a written answer ends, with and without law to show.
-MATCHING = "Here is the law that matches your question."
+MATCHING = "These articles may be related. Not all of them apply to you."
 NONE_FOUND = "We did not find a matching article. Asking in English may help."
 
 MAX_ARTICLES = 10
@@ -75,6 +75,7 @@ class Outcome:
     event_date: date | None = None
     # Of the question. None if the model did not read it.
     language: Literal["english", "taglish"] | None = None
+    retry: bool = False  # the AI could not be reached, so asking again can help
 
 
 def ask(
@@ -100,8 +101,8 @@ def ask(
         named = _articles(searcher, _article_numbers(question))
         if not named.articles:
             return without
-        message = f"{_reason(error)} {MATCHING} {named.message}".strip()
-        return replace(named, message=message, event_date=day)
+        message = f"{_reason(error)} {named.message}".strip()
+        return replace(named, message=message, retry=True)
 
     outcome = _outcome(searcher, llm, question, reply, facts, event_date, today)
     return replace(outcome, language=facts.language)
@@ -178,7 +179,7 @@ def _search(searcher: Searcher, queries: list[str], day: date) -> tuple[Hit, ...
 def _without_answer(error: LimitReached | ModelError, hits: tuple[Hit, ...], day: date) -> Outcome:
     log.warning("no written answer: %s", error)  # these messages hold no visitor text
     message = f"{_reason(error)} {MATCHING if hits else NONE_FOUND}"
-    return Outcome(Kind.PROVISIONS, message, hits=hits, event_date=day)
+    return Outcome(Kind.PROVISIONS, message, hits=hits, event_date=day, retry=True)
 
 
 def _reason(error: LimitReached | ModelError) -> str:
@@ -187,7 +188,8 @@ def _reason(error: LimitReached | ModelError) -> str:
     if error.daily:
         return PAUSED
     seconds = max(1, math.ceil(error.retry_after))
-    return f"Please try again in {seconds} second{'' if seconds == 1 else 's'}."
+    wait = f"{seconds} second{'' if seconds == 1 else 's'}"
+    return f"Too many people are asking right now. Please try again in {wait}."
 
 
 def _article_numbers(question: str) -> list[str]:

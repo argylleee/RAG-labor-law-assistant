@@ -1,6 +1,7 @@
 """Second model call: writes the answer, whose citations are then checked in code."""
 
 import re
+from collections.abc import Iterator
 from datetime import date
 
 from pydantic import BaseModel, ConfigDict
@@ -51,6 +52,8 @@ MARKS = str.maketrans(dict.fromkeys('"‘’‚‛′“”„‟″', "'") | di
 # Dashes stay apart from hyphens in the source, so that a quote may stop at one.
 DASH = "[-–—―−]"
 # A quote that starts right after one of these says the opposite of the law.
+SENTENCE_END = re.compile(r"(?<=[a-z)]\.) (?=[A-Z“\"])")
+LIST_MARKER = re.compile(r"\(?([a-z]{1,4}|\d{1,2})[).] ")
 NEGATION = re.compile(r"\b(not|no|nor|never|unless|except|without|cannot|neither)[\s,'(]*$")
 MIN_QUOTE_CHARS = 20
 
@@ -135,14 +138,56 @@ def citation_problems(draft: Draft, hits: list[Hit], day: date) -> list[str]:
 
 
 def law_quote(quote: str, text: str) -> str | None:
-    """The quote as `text` prints it, on one line. None if the law does not say it."""
+    """The sentences of `text` that hold the quote, on one line. None if the law does not say it.
+
+    Whole sentences, because a quote can stop before "except for a just cause". In a list, the line
+    that opens it comes first, because that line can say "It shall be unlawful".
+    """
     wanted = _trimmed(quote)
-    # _normal keeps the number of characters, so a position in it is a position in the law.
-    printed = " ".join(text.split())
+    lines = [" ".join(line.split()) for line in text.splitlines() if line.strip()]
+    sentences = [(n, part) for n, line in enumerate(lines) for part in SENTENCE_END.split(line)]
     for before in _text_before(wanted, [_normal(text)]):
-        if not NEGATION.search(before):
-            return printed[len(before) : len(before) + len(wanted)]
+        if NEGATION.search(before):
+            continue
+        # _normal keeps the number of characters, so a position in it is a position in the law.
+        start, end = len(before), len(before) + len(wanted)
+        shown, position = [], 0
+        for number, sentence in sentences:
+            if position < end and position + len(sentence) > start:
+                shown.append((number, sentence))
+            position += len(sentence) + 1
+        first = shown[0][0]
+        for number in _list_openings(lines, first):
+            gap = " …" if number + 1 < first else ""
+            shown.insert(0, (number, SENTENCE_END.split(lines[number])[-1] + gap))
+            first = number
+        return " ".join(sentence for _, sentence in shown)
     return None
+
+
+def _list_openings(lines: list[str], at: int) -> Iterator[int]:
+    """The lines that open the lists around line `at`, innermost first."""
+    while LIST_MARKER.match(lines[at]):
+        kind = _marker(lines, at)[0]
+        first = {"number": "1", "letter": "a", "roman": "i"}[kind]
+        while at > 0 and _marker(lines, at) != (kind, first):
+            at -= 1
+        if at == 0 or not lines[at - 1].endswith(":"):
+            return
+        at -= 1
+        yield at
+
+
+def _marker(lines: list[str], at: int) -> tuple[str, str] | None:
+    """The kind and value of the marker that starts a line, such as ("letter", "b")."""
+    if not (found := LIST_MARKER.match(lines[at])):
+        return None
+    value = found[1]
+    if value.isdecimal():
+        return "number", value
+    # "(i)" after "(h)" is a letter, unless "(h)" opens a list of its own.
+    after_h = value == "i" and at > 0 and re.match(r"\(?h[).] .*[^:]$", lines[at - 1])
+    return "roman" if set(value) <= set("ivx") and not after_h else "letter", value
 
 
 def _trimmed(quote: str) -> str:

@@ -5,6 +5,7 @@
     <h2 class="num"><strong>{{ "Article " ~ provision.current_number if provision.current_number else "Former Article " ~ provision.former_number }}</strong>
     {% if provision.current_number and provision.former_number %}<span>formerly {{ provision.former_number }}</span>{% endif %}</h2>
     <p class="title">{{ provision.title }}</p>
+    <p class="status{% if provision.status != "in_force" %} ended{% endif %}">{{ provision | status_line }}</p>
   </div>
   <div class="words">
     {% if quoted %}
@@ -16,17 +17,11 @@
     <details>
       <summary>Read the whole article</summary>
       {{ paragraphs(provision.text) }}
-      {{ source(provision) }}
     </details>
-    {% else %}
-    {{ source(provision) }}
     {% endif %}
+    <p class="source">Source: <a href="{{ provision.source_url }}" target="_blank" rel="noopener">{{ provision.source_title }} (opens in a new tab)</a></p>
   </div>
 </div>
 {% endmacro %}
 
 {% macro paragraphs(text) %}{% for line in text.split("\n") if line.strip() %}<p>{{ line }}</p>{% endfor %}{% endmacro %}
-
-{% macro source(provision) %}
-<p class="source">{{ provision | status_line }} Source: <a href="{{ provision.source_url }}">{{ provision.source_title }}</a></p>
-{% endmacro %}

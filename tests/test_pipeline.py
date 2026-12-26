@@ -15,7 +15,7 @@ from laborlaw.understand import Understanding
 TODAY = date(2026, 12, 25)
 QUESTION = "I was dismissed during probationary employment after eight months"
 QUOTE = "shall not exceed six (6) months from the date the employee started working"
-MATCHING = "Here is the law that matches your question."
+MATCHING = "These articles may be related. Not all of them apply to you."
 NONE_FOUND = "We did not find a matching article. Asking in English may help."
 PAUSED = "We have reached the limit for written answers for now. Please try again later."
 UNAVAILABLE = "We cannot write an answer right now. Please try again later."
@@ -406,10 +406,10 @@ def test_failed_citation_check_shows_the_law_and_logs_no_visitor_text(searcher, 
 
 
 UNAVAILABLE_REASONS = [
-    (LimitReached(0), "Please try again in 1 second."),
-    (LimitReached(0.4), "Please try again in 1 second."),
-    (LimitReached(12.2), "Please try again in 13 seconds."),
-    (LimitReached(60), "Please try again in 60 seconds."),
+    (LimitReached(0), "Too many people are asking right now. Please try again in 1 second."),
+    (LimitReached(0.4), "Too many people are asking right now. Please try again in 1 second."),
+    (LimitReached(12.2), "Too many people are asking right now. Please try again in 13 seconds."),
+    (LimitReached(60), "Too many people are asking right now. Please try again in 60 seconds."),
     (LimitReached(3600), PAUSED),
     (ModelError("boom"), UNAVAILABLE),
 ]
@@ -477,10 +477,24 @@ def test_outcome_has_no_language_when_the_model_was_not_reached(searcher):
 )
 def test_named_article_is_shown_when_the_model_is_not_available(searcher, error, reason):
     outcome = run(searcher, FakeLLM(error), "What does Article 282 say?")
-    assert (outcome.kind, outcome.message) == (Kind.ARTICLE, f"{reason} {MATCHING}")
+    assert (outcome.kind, outcome.message) == (Kind.ARTICLE, reason)
     assert [p.provision_id for p in outcome.articles] == ["lc-282", "lc-297"]
 
 
 def test_unknown_article_number_falls_back_to_search_when_the_model_is_not_available(searcher):
     outcome = run(searcher, FakeLLM(ModelError("boom")), "Article 999 dismissed on probation")
     assert outcome.kind == Kind.PROVISIONS and outcome.hits
+
+
+@pytest.mark.parametrize(
+    ("question", "replies", "retry"),
+    [
+        (QUESTION, [ModelError("boom")], True),
+        (QUESTION, [facts(), LimitReached(40)], True),
+        ("What does Article 282 say?", [LimitReached(40)], True),
+        (QUESTION, [facts(), draft()], False),
+        (QUESTION, [facts(topic="wages")], False),
+    ],
+)
+def test_outcome_says_when_asking_again_can_help(searcher, question, replies, retry):
+    assert run(searcher, FakeLLM(*replies), question).retry is retry

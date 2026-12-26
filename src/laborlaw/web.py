@@ -5,6 +5,7 @@ import re
 import threading
 import time
 from contextlib import asynccontextmanager
+from dataclasses import replace
 from datetime import UTC, date, datetime, timedelta, timezone
 from pathlib import Path
 from typing import Annotated
@@ -140,8 +141,9 @@ def check_the_law(
         return refuse(error, event_date="")
 
     asked = _asked_today(request)
-    if asked >= settings.QUESTIONS_PER_VISITOR_PER_DAY:
-        return refuse(f"You have asked {asked} questions today. Please come back tomorrow.", 429)
+    limit = settings.QUESTIONS_PER_VISITOR_PER_DAY
+    if asked >= limit + is_reply:  # one more for a reply that the last question asked for
+        return refuse(f"You have asked {limit} questions today. Please come back tomorrow.", 429)
     if not one_at_a_time.acquire(blocking=False):
         error = "Someone else's question is being checked. Please try again in a minute."
         return refuse(error, 503)
@@ -166,9 +168,11 @@ def check_the_law(
         return _count(_page(request, "ask.html", **follow_up), asked + 1)
     points = _points(outcome) if outcome.kind == Kind.ANSWER else []
     if points is None:
-        outcome = Outcome(Kind.PROVISIONS, f"{UNCITED} {MATCHING}", hits=outcome.hits)
+        message = f"{UNCITED} {MATCHING}"
+        outcome = replace(outcome, kind=Kind.PROVISIONS, message=message)
     typed["question"] = original or question
-    return _count(_page(request, "result.html", outcome=outcome, points=points, **typed), asked + 1)
+    page = _page(request, "result.html", outcome=outcome, points=points, **typed)
+    return page if outcome.retry else _count(page, asked + 1)
 
 
 # shortcut: clearing cookies resets the count, add a server-side count per visitor if one drains

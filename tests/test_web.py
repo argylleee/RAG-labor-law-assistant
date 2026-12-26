@@ -155,8 +155,9 @@ def post(client, status=200, **fields):
 
 
 def main_text(page):
-    """What a reader sees in the main part: no tags, one space between words."""
+    """What a reader sees in the main part before opening anything."""
     main = page.split("<main", 1)[1].split("</main>", 1)[0].split(">", 1)[1]
+    main = re.sub(r"(<summary>.*?</summary>).*?</details>", r"\1", main, flags=re.DOTALL)
     return " ".join(html.unescape(re.sub(r"<[^>]*>", " ", main)).split())
 
 
@@ -164,8 +165,11 @@ def test_answer_shows_each_point_with_its_article_and_exact_quote(client, fake_a
     text = main_text(post(client, question=QUESTION))
     assert QUESTION in text and "Regular ka na." in text
     assert "Lampas na sa probation. Article 296 formerly 281 Probationary Employment" in text
-    assert "“An employee who is allowed to work after a probationary period”" in text
-    assert "In force since November 1, 1974." in text
+    assert (
+        "Employment In force since November 1, 1974. “An employee who is allowed to work after a "
+        "probationary period shall be considered a regular employee.” Read the whole article Source"
+    ) in text
+    assert "Law as of December 1, 2026" in text
     assert "Article 294" not in text  # found, but not used by the answer
 
 
@@ -246,7 +250,8 @@ def test_article_lookup_labels_law_that_has_ended(client, fake_ask):
 def test_long_article_text_can_be_opened_in_full(client, fake_ask):
     page = post(client, question=QUESTION)
     assert page.count("Read the whole article") == 1
-    assert "covered by an apprenticeship agreement" in main_text(page)
+    assert "covered by an apprenticeship agreement" in " ".join(page.split())
+    assert "covered by an apprenticeship agreement" not in main_text(page)
     fake_ask.result = Outcome(Kind.ARTICLE, "", articles=(real("lc-296"),))
     assert "Read the whole article" not in post(client, question="Article 296")
 
@@ -409,3 +414,53 @@ def test_request_without_a_length_is_refused(client, fake_ask):
 def test_longest_reply_fits_the_size_limit(client, fake_ask):
     post(client, original="₱" * 1000, reply="₱" * 1000, event_date="2026-12-01")
     assert len(fake_ask.calls) == 1
+
+
+def test_quoted_law_that_has_ended_says_so_before_the_quote(client, fake_ask):
+    claim = Claim(text="x", provision_id="lc-61", quote="including wage rates of apprentices")
+    draft = Draft(can_answer=True, answer="x", assumptions=[], claims=[claim])
+    fake_ask.result = answered(draft=draft, hits=hits("lc-61"), event_date=date(2023, 6, 1))
+    text = main_text(post(client, question=QUESTION))
+    assert "Law as of June 1, 2023" in text
+    assert text.index("Repealed. This is no longer the law since") < text.index("“")
+
+
+def test_source_opens_beside_the_answer(client, fake_ask):
+    page = post(client, question=QUESTION)
+    assert re.search(r'<a href="https://[^"]+" target="_blank" rel="noopener">', page)
+    assert "(opens in a new tab)" in main_text(page)
+
+
+def test_only_the_five_best_matches_are_shown(client, fake_ask):
+    found = hits("lc-292", "lc-294", "lc-296", "lc-297", "lc-298", "lc-299")
+    fake_ask.result = Outcome(Kind.PROVISIONS, "x", hits=found)
+    text = main_text(post(client, question=QUESTION))
+    assert "Article 298" in text and "Article 299" not in text
+
+
+def test_reply_to_the_fifth_question_is_accepted(client, fake_ask):
+    for _ in range(4):
+        post(client, question=QUESTION)
+    fake_ask.result = Outcome(Kind.FOLLOW_UP, "Kailan?")
+    post(client, question=QUESTION)
+    post(client, status=429, question=QUESTION)
+    fake_ask.result = answered()
+    post(client, original=QUESTION, reply="Kahapon")
+    post(client, status=429, original=QUESTION, reply="Kahapon")
+
+
+@pytest.mark.parametrize(
+    "fields",
+    [
+        {"question": QUESTION, "event_date": "2026-12-01"},
+        {"original": QUESTION, "reply": "Kahapon", "event_date": ""},
+    ],
+)
+def test_question_without_an_answer_can_be_sent_again_and_is_not_counted(client, fake_ask, fields):
+    fake_ask.result = Outcome(Kind.PROVISIONS, "x", hits=hits("lc-296"), retry=True)
+    for _ in range(6):
+        page = html.unescape(post(client, **fields))
+    sent = dict(re.findall(r'<input type="hidden" name="(\w+)" value="([^"]*)">', page))
+    assert sent == fields and ">Try again</button>" in page
+    fake_ask.result = answered()
+    assert "Try again" not in post(client, **sent)

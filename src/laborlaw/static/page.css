@@ -62,7 +62,12 @@ button:disabled{background:var(--muted);cursor:default}
 .words{display:grid;gap:.4rem;align-content:start}
 .words p+p{margin-block-start:.5rem}
 .law blockquote{font-size:1.125rem}
-.source{font-size:1rem}
+.source,.status,.as-of{font-size:1rem}
+.status.ended{font-size:1.1875rem;font-weight:800}
+.as-of{margin-block-start:.75rem}
+.retry{margin-block-start:1.75rem}
+.retry button{color:var(--ink);background:var(--white)}
+.retry button:disabled{color:var(--white);background:var(--muted)}
 summary{cursor:pointer;padding-block:.6rem;min-block-size:2.75rem;text-decoration:underline;text-underline-offset:.18em;inline-size:fit-content}
 .again{display:inline-block;margin-block-start:1.5rem;padding-block:.6rem;font-weight:600;font-size:1.1875rem}
 

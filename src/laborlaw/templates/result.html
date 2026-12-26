@@ -11,6 +11,9 @@
     <h2 class="label">Your reply</h2>
     <p>{{ reply }}</p>
     {% endif %}
+    {% if outcome.event_date and (points or outcome.kind == "provisions") %}
+    <p class="as-of">Law as of {{ outcome.event_date | long_date }}</p>
+    {% endif %}
   </div>
   {% if points %}
   <div class="spread">
@@ -45,11 +48,24 @@
     <div class="row">{{ article(provision, provision.text) }}</div>
     {% endfor %}
     {% if outcome.kind == "provisions" %}
-    {% for hit in outcome.hits %}
+    {% for hit in outcome.hits[:5] %}
     <div class="row">{{ article(hit.provision, hit.excerpt) }}</div>
     {% endfor %}
     {% endif %}
   </div>
+  {% endif %}
+  {% if outcome.retry %}
+  <form class="retry" method="post" action="/">
+    {% if original %}
+    <input type="hidden" name="original" value="{{ original }}">
+    <input type="hidden" name="reply" value="{{ reply }}">
+    {% else %}
+    <input type="hidden" name="question" value="{{ question }}">
+    {% endif %}
+    <input type="hidden" name="event_date" value="{{ event_date }}">
+    <button type="submit">Try again</button>
+  </form>
+  <script src="/static/ask.js" defer></script>
   {% endif %}
   <a class="again" href="/">Ask another question</a>
 </div>

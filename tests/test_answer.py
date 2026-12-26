@@ -1,3 +1,4 @@
+import re
 from dataclasses import replace
 from datetime import date
 from pathlib import Path
@@ -347,11 +348,11 @@ LAW = "No worker shall\nbe dismissed. The “Employer” shall furnish the worke
 
 def test_law_quote_returns_the_words_of_the_law_not_of_the_model():
     quote = '"the "employer" SHALL furnish the  worker"'
-    assert law_quote(quote, LAW) == "The “Employer” shall furnish the worker"
+    assert law_quote(quote, LAW) == "The “Employer” shall furnish the worker a written notice."
 
 
 def test_law_quote_joins_lines():
-    assert law_quote("no worker shall be dismissed", LAW) == "No worker shall be dismissed"
+    assert law_quote("no worker shall be dismissed", LAW) == "No worker shall be dismissed."
 
 
 def test_law_quote_is_none_when_the_law_does_not_say_it():
@@ -361,14 +362,57 @@ def test_law_quote_is_none_when_the_law_does_not_say_it():
 def test_law_quote_skips_a_place_that_follows_a_negation():
     banned = "It is not lawful to end employment at will."
     quote = "lawful to end employment at will"
-    assert law_quote(quote, f"{banned} It is Lawful to end employment at will here.") == (
-        "Lawful to end employment at will"
-    )
+    allowed = "It is Lawful to end employment at will here."
+    assert law_quote(quote, f"{banned} {allowed}") == allowed
     assert law_quote(quote, banned) is None
+
+
+def test_law_quote_keeps_the_condition_after_the_quoted_words():
+    shown = law_quote(
+        "the employer shall not terminate the services of an employee", real("lc-294").text
+    )
+    assert "except for a just cause or when authorized by this Title" in shown
+
+
+LISTED = """The rules follow. It shall be unlawful for any employer:
+(a) To deny benefits:
+(1) in cash; or
+(2) in kind;
+(b) To discharge a woman on account of her pregnancy.
+A fine applies."""
+
+
+@pytest.mark.parametrize(
+    ("quote", "shown"),
+    [
+        (
+            "to discharge a woman on account of her pregnancy",
+            (
+                "It shall be unlawful for any employer: … "
+                "(b) To discharge a woman on account of her pregnancy."
+            ),
+        ),
+        ("to deny benefits", "It shall be unlawful for any employer: (a) To deny benefits:"),
+        (
+            "in kind",
+            "It shall be unlawful for any employer: (a) To deny benefits: … (2) in kind;",
+        ),
+        ("a fine applies", "A fine applies."),
+    ],
+)
+def test_law_quote_keeps_the_line_that_opens_a_list(quote, shown):
+    assert law_quote(quote, LISTED) == shown
+
+
+def test_every_prohibited_act_is_shown_as_prohibited():
+    for provision_id in ("lc-135", "lc-259"):
+        acts = re.findall(r"^\((?:[a-z]|\d)\) (.+)$", real(provision_id).text, re.MULTILINE)
+        assert len(acts) >= 3
+        for act in acts:
+            assert "unlawful" in law_quote(act, real(provision_id).text)
 
 
 def test_every_real_article_can_be_quoted_exactly():
     # Guards the one-to-one character mapping that law_quote relies on.
     for provision in CORPUS:
-        words = " ".join(provision.text.split())
-        assert law_quote(words, provision.text) == words.strip(" '\"‘’“”").rstrip(" '\"’”.,;:!?")
+        assert law_quote(provision.text, provision.text) == " ".join(provision.text.split())

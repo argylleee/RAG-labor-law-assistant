@@ -77,14 +77,16 @@ The idea is a carbon-copy office form. Color shows who is speaking.
 | Article lookup | The articles with that number. The page explains that the Labor Code was renumbered in 2015, so one number can mean two articles |
 | Refusal | Pink sheet with the reason, and no articles, because showing them would suggest that they apply **[call]** |
 
-- Each article shows its current number, its former number when there is one, its title, its dates and a link to the source. The whole text opens on tap.
+- Each article shows its current number, its former number when there is one, its title, its status with the date, and a link to the source, all visible without a tap. The status comes before the text, so repealed law never looks current. The whole text opens on tap. The source opens in a new tab, so the answer is not lost.
 - An article that is no longer in force says so in words, with the date it ended.
-- The quote on the page is cut from the stored law text. The backend check ignores capital letters and spacing, so the model's own copy may differ slightly from the law.
+- The quote on the page is cut from the stored law text. The backend check ignores capital letters and spacing, so the model's own copy may differ slightly from the law. The page shows whole sentences, because a quote can stop before a condition such as "except for a just cause". A list item is shown with the line that opens the list, such as "It shall be unlawful".
+- The page shows the date the law was applied for, so a visitor can notice a wrong date.
+- Without a written answer, at most five articles are shown, with "These articles may be related. Not all of them apply to you."
 - An error keeps what the person typed.
 
 ### Limits
 
-- 5 submissions per browser per day, by Philippine date. A follow-up reply counts as one.
+- 5 submissions per browser per day, by Philippine date. A follow-up reply counts as one, and the reply to the fifth question is still accepted. A question that the AI could not take does not count, and the page has a "Try again" button for it.
 - The count is kept in a cookie, and not by IP address. **[call]** Many mobile users in the Philippines share one address, so an address limit could lock out strangers. Clearing cookies gets around it. A cap of 26 AI calls a day for everyone together protects the credits.
 - One question runs at a time. A second visitor sees "Someone else's question is being checked. Please try again in a minute." This does not use up one of their 5.
 - Requests over 20,000 bytes are refused.
