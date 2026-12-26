@@ -144,24 +144,32 @@ def test_missing_fact_without_a_question_is_answered(searcher, question):
     assert (outcome.kind, llm.calls) == (Kind.ANSWER, 2)
 
 
-@pytest.mark.parametrize("day", [TODAY + timedelta(days=1), date(2021, 12, 31)])
-def test_extracted_date_outside_the_coverage_is_declined(searcher, day):
+OUTSIDE = [
+    (TODAY + timedelta(days=1), "December 26, 2026"),
+    (date(2021, 12, 31), "December 31, 2021"),
+]
+
+
+@pytest.mark.parametrize(("day", "spoken"), OUTSIDE)
+def test_extracted_date_outside_the_coverage_is_declined(searcher, day, spoken):
     llm = FakeLLM(facts(event_date=day))
     outcome = run(searcher, llm)
     assert (outcome.kind, llm.calls) == (Kind.DECLINED, 1)
     assert outcome.message.startswith(
-        f"The event date is {day}. This app covers event dates from 2022-01-01 to 2026-12-25."
+        f"The date in your question is {spoken}. "
+        "This service covers dates from January 1, 2022 to December 25, 2026."
     )
     assert ("today's date" in outcome.message) == (day > TODAY)
 
 
-@pytest.mark.parametrize("day", [TODAY + timedelta(days=1), date(2021, 12, 31)])
-def test_typed_date_outside_the_coverage_costs_no_call(searcher, day):
+@pytest.mark.parametrize(("day", "spoken"), OUTSIDE)
+def test_typed_date_outside_the_coverage_costs_no_call(searcher, day, spoken):
     llm = FakeLLM()
     outcome = run(searcher, llm, event_date=day)
     assert (outcome.kind, llm.calls) == (Kind.DECLINED, 0)
     assert outcome.message.startswith(
-        f"The event date is {day}. This app covers event dates from 2022-01-01 to 2026-12-25."
+        f"The date in your question is {spoken}. "
+        "This service covers dates from January 1, 2022 to December 25, 2026."
     )
     assert ("today's date" in outcome.message) == (day > TODAY)
 

@@ -143,14 +143,18 @@ def _outcome(
     return Outcome(Kind.ANSWER, "", draft=draft, hits=hits, event_date=day)
 
 
+def long_date(day: date) -> str:
+    return f"{day:%B} {day.day}, {day.year}"
+
+
 def _covered(day: date, today: date) -> bool:
     return settings.COVERAGE_START <= day <= today
 
 
 def _outside_coverage(day: date, today: date) -> Outcome:
     message = (
-        f"The event date is {day}. "
-        f"This app covers event dates from {settings.COVERAGE_START} to {today}."
+        f"The date in your question is {long_date(day)}. This service covers dates from "
+        f"{long_date(settings.COVERAGE_START)} to {long_date(today)}."
     )
     if day > today:
         message += " Enter today's date to see the law as it stands now."

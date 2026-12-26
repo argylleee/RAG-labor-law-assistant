@@ -1,18 +1,25 @@
 """Web app."""
 
+import logging
 import time
 from contextlib import asynccontextmanager
 from datetime import UTC, date, datetime, timedelta, timezone
 from pathlib import Path
+from typing import Annotated
 
-from fastapi import FastAPI, Request, Response
+from fastapi import FastAPI, Form, Request, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
 from laborlaw import settings
+from laborlaw.answer import law_quote
+from laborlaw.corpus import Provision, Status
 from laborlaw.embed import Embedder
 from laborlaw.llm import LLM
+from laborlaw.pipeline import MATCHING, UNCITED, Kind, Outcome, ask, long_date
 from laborlaw.search import Searcher
+
+log = logging.getLogger(__name__)
 
 HERE = Path(__file__).parent
 PHILIPPINES = timezone(timedelta(hours=8))  # no daylight saving time, and hosts run on UTC
@@ -56,11 +63,9 @@ templates = Jinja2Templates(directory=HERE / "templates")
 async def add_headers(request: Request, call_next):
     response = await call_next(request)
     response.headers.update(HEADERS)
+    if request.method == "POST":
+        response.headers["Cache-Control"] = "no-store"  # phones are shared
     return response
-
-
-def long_date(day: date) -> str:
-    return f"{day:%B} {day.day}, {day.year}"
 
 
 templates.env.filters["long_date"] = long_date
@@ -93,3 +98,89 @@ def home(request: Request, example: str = ""):
     # Links carry a number, so that no question is ever in a URL.
     question = {str(n): text for n, text in enumerate(EXAMPLES, 1)}.get(example, "")
     return _page(request, "ask.html", question=question)
+
+
+@app.post("/")
+def check_the_law(
+    request: Request,
+    question: Annotated[str, Form()] = "",
+    event_date: Annotated[str, Form()] = "",
+    original: Annotated[str, Form()] = "",  # the first question, sent along with a reply
+    reply: Annotated[str, Form()] = "",
+):
+    question, original, reply = map(_clean, (question, original, reply))
+    is_reply = bool(original)
+    typed = {"question": question, "event_date": event_date, "original": original, "reply": reply}
+
+    def refuse(error: str, status_code: int = 400, **changes) -> Response:
+        return _page(request, "ask.html", status_code, error=error, **typed | changes)
+
+    if not (reply if is_reply else question):
+        if is_reply:
+            return refuse("Please write your reply first. If you do not know, say so.")
+        return refuse("Please write what happened first.")
+    if max(map(len, (question, original, reply))) > MAX_QUESTION_CHARS:
+        return refuse(f"Please shorten this to {MAX_QUESTION_CHARS:,} characters or fewer.")
+    try:
+        day = date.fromisoformat(event_date) if event_date else None
+    except ValueError:
+        error = "That date does not look right. Please check it, or leave it empty."
+        return refuse(error, event_date="")
+
+    try:
+        outcome = ask(
+            request.app.state.searcher,
+            request.app.state.llm,
+            original or question,
+            reply=reply if is_reply else None,
+            event_date=day,
+            today=today(),
+        )
+    except Exception as error:  # noqa: BLE001
+        log.error("ask failed: %s", type(error).__name__)  # the message can quote the visitor
+        return refuse("Something went wrong on our side. Please try again.", 500)
+
+    if outcome.kind == Kind.FOLLOW_UP:
+        # The visitor's own date only: a guessed one would override what the reply says.
+        follow_up = {"original": question, "event_date": event_date, "outcome": outcome}
+        return _page(request, "ask.html", **follow_up)
+    points = _points(outcome) if outcome.kind == Kind.ANSWER else []
+    if points is None:
+        outcome = Outcome(Kind.PROVISIONS, f"{UNCITED} {MATCHING}", hits=outcome.hits)
+    typed["question"] = original or question
+    return _page(request, "result.html", outcome=outcome, points=points, **typed)
+
+
+def _clean(text: str) -> str:
+    # Browsers send each line break as two characters but count it as one.
+    return text.replace("\r\n", "\n").strip()
+
+
+def _points(outcome: Outcome) -> list[tuple[str, Provision, str]] | None:
+    """Each claim with its article and the law's own words. None if any words are not found."""
+    points = []
+    for claim in outcome.draft.claims:
+        for provision in (hit.provision for hit in outcome.hits):
+            if provision.provision_id == claim.provision_id and (
+                quote := law_quote(claim.quote, provision.text)
+            ):
+                points.append((claim.text, provision, quote))
+                break
+        else:
+            return None
+    return points
+
+
+def status_line(provision: Provision) -> str:
+    ended = long_date(provision.effective_to) if provision.effective_to else ""
+    match provision.status:
+        case Status.REPEALED:
+            return f"Repealed. This is no longer the law since {ended}."
+        case Status.SUPERSEDED:
+            return f"Replaced by a newer version on {ended}."
+        case Status.SUSPENDED:
+            return "Suspended. This is not the law right now."
+    return f"In force since {long_date(provision.effective_from)}."
+
+
+templates.env.filters["status_line"] = status_line

@@ -1,29 +1,58 @@
 {% extends "base.html" %}
+{% block title %}{% if error %}Please check: {% elif original %}One more question: {% endif %}Tinanggal ka ba sa trabaho?{% endblock %}
 {% block main %}
 <div class="ask">
   <div class="intro">
+    {% if original %}
+    <h1 class="follow-up"{% if outcome and outcome.language == "taglish" %} lang="fil"{% endif %}>{{ outcome.message if outcome else "We need one more detail" }}</h1>
+    <p>The answer depends on this. If you do not know, say so and you will get the general rule.</p>
+    {% else %}
     <h1 lang="fil">Tinanggal ka ba sa trabaho?</h1>
     <p>Write what happened, in English or Taglish. See what the Labor Code says about it, word for word.</p>
+    {% endif %}
   </div>
   <div class="pad">
     <form method="post" action="/">
+      {% if error %}
+      <p class="error" id="error" role="alert">{{ error }}</p>
+      {% endif %}
+      {# Each textarea stays on one line: spaces inside it become part of the text. #}
+      {% if original %}
+      <div class="field">
+        <h2 class="label">You asked</h2>
+        <p class="typed">{{ original }}</p>
+        <input type="hidden" name="original" value="{{ original }}">
+        <input type="hidden" name="event_date" value="{{ event_date }}">
+      </div>
+      <div class="field">
+        <label for="reply">Your reply</label>
+        <textarea id="reply" name="reply" required maxlength="{{ max_chars }}" spellcheck="false" aria-describedby="{{ "error " if error }}note">{{ reply }}</textarea>
+        {{ note() }}
+      </div>
+      <button type="submit">Send reply</button>
+      {% else %}
       <div class="field">
         <label for="question">What happened?</label>
-        {# On one line: spaces inside a textarea become part of the question. #}
-        <textarea id="question" name="question" required maxlength="{{ max_chars }}" spellcheck="false" aria-describedby="note">{{ question }}</textarea>
-        <p class="note" id="note">Please leave out names and company names. This service uses AI to write the answer, and AI can make mistakes. To do this, your question is sent to another company's AI. We do not save your question.</p>
+        <textarea id="question" name="question" required maxlength="{{ max_chars }}" spellcheck="false" aria-describedby="{{ "error " if error }}note">{{ question }}</textarea>
+        {{ note() }}
       </div>
       <div class="field">
         <label for="event_date">Last day of work, if you know it</label>
         <input id="event_date" name="event_date" type="date" min="{{ coverage_start }}" max="{{ today }}" value="{{ event_date }}">
       </div>
       <button type="submit">Check the law</button>
+      {% endif %}
     </form>
   </div>
+  {% if not original %}
   <ul class="examples" aria-label="Example questions">
     {% for example in examples %}
     <li><a href="/?example={{ loop.index }}">{{ example }}</a></li>
     {% endfor %}
   </ul>
+  {% endif %}
 </div>
 {% endblock %}
+{% macro note() %}
+<p class="note" id="note">Please leave out names and company names. This service uses AI to write the answer, and AI can make mistakes. To do this, your question is sent to another company's AI. We do not save your question.</p>
+{% endmacro %}

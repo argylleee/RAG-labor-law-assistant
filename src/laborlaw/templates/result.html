@@ -1,0 +1,56 @@
+{% extends "base.html" %}
+{% from "_article.html" import article %}
+{% block title %}{{ "Answer" if points else "Result" }}: Tinanggal ka ba sa trabaho?{% endblock %}
+{% block main %}
+{% set lang = ' lang="fil"' | safe if outcome.language == "taglish" else "" %}
+<div class="result">
+  <div class="asked">
+    <h1 class="label">You asked</h1>
+    <p>{{ question }}</p>
+    {% if original %}
+    <h2 class="label">Your reply</h2>
+    <p>{{ reply }}</p>
+    {% endif %}
+  </div>
+  {% if points %}
+  <div class="spread">
+    <div class="row lead">
+      <div class="says"><p{{ lang }}>{{ outcome.draft.answer }}</p></div>
+      <p class="law heading">What the Labor Code says</p>
+    </div>
+    {% for text, provision, quote in points %}
+    <div class="row">
+      <div class="says"><p{{ lang }}>{{ text }}</p></div>
+      {{ article(provision, quote, quoted=true) }}
+    </div>
+    {% endfor %}
+    {% if outcome.draft.assumptions %}
+    <div class="row">
+      <div class="says">
+        <h2 class="label">What this answer assumes</h2>
+        {% for text in outcome.draft.assumptions %}<p{{ lang }}>{{ text }}</p>{% endfor %}
+      </div>
+    </div>
+    {% endif %}
+  </div>
+  {% else %}
+  <div class="spread articles">
+    {% if outcome.message %}
+    <div class="row lead"><div class="says pink"><p>{{ outcome.message }}</p></div></div>
+    {% endif %}
+    {% if outcome.kind == "article" %}
+    <div class="row"><div class="says"><p>The Labor Code was renumbered in 2015, so one number can mean two articles.</p></div></div>
+    {% endif %}
+    {% for provision in outcome.articles %}
+    <div class="row">{{ article(provision, provision.text) }}</div>
+    {% endfor %}
+    {% if outcome.kind == "provisions" %}
+    {% for hit in outcome.hits %}
+    <div class="row">{{ article(hit.provision, hit.excerpt) }}</div>
+    {% endfor %}
+    {% endif %}
+  </div>
+  {% endif %}
+  <a class="again" href="/">Ask another question</a>
+</div>
+{% endblock %}
