@@ -2,14 +2,11 @@ import os
 from datetime import date
 from pathlib import Path
 
-UNDERSTAND_MODEL = "openai/gpt-oss-20b"
-ANSWER_MODEL = "openai/gpt-oss-120b"
-
-# Groq free limits, per model
-REQUESTS_PER_MINUTE = 10
-REQUESTS_PER_DAY = 100
-TOKENS_PER_MINUTE = 8_000
-TOKENS_PER_DAY = 200_000
+UNDERSTAND_MODEL = "gemini-3.5-flash-lite"
+ANSWER_MODEL = "gemini-3.8-flash"
+# A question takes up to 2 calls, about $0.025 at the most from 2027-01-01. So 13 questions a day
+# stay near the $10 of monthly credits, whoever sends them.
+AI_CALLS_PER_DAY = 26
 
 MAX_LEGAL_TEXT_TOKENS = 3_000
 MAX_ANSWER_TOKENS = 2_000  # includes reasoning
@@ -30,9 +27,9 @@ MODEL_DIR = Path("models/multilingual-e5-small")
 INDEX_DIR = Path("build/index")
 
 
-def groq_api_key() -> str | None:
+def gemini_api_key() -> str | None:
     """The key from the environment, else from `.env` in the current folder. Never print it."""
-    if key := os.environ.get("GROQ_API_KEY"):
+    if key := os.environ.get("GEMINI_API_KEY"):
         return key
     try:
         # utf-8-sig: Windows editors can start the file with a byte order mark.
@@ -41,6 +38,6 @@ def groq_api_key() -> str | None:
         return None
     for line in lines:
         name, _, value = line.strip().removeprefix("export ").partition("=")
-        if name.strip() == "GROQ_API_KEY":
+        if name.strip() == "GEMINI_API_KEY":
             return value.strip().strip("\"'") or None
     return None

@@ -13,7 +13,11 @@ docker build -t laborlaw .
 docker run --rm -p 8000:8000 laborlaw
 ```
 
-Then open http://localhost:8000. Written answers need a Groq API key: put `GROQ_API_KEY=...` in a file named `.env` and add `--env-file .env` to the second command. Without a key, the page shows the matching articles and no written answer.
+Then open http://localhost:8000. Written answers need a Gemini API key: put `GEMINI_API_KEY=...` in a file named `.env` and add `--env-file .env` to the second command. Without a key, the page shows the matching articles and no written answer.
+
+Use a key from a Google Cloud project with billing turned on. Without billing, Google may use the questions to improve its products and let people read them. The app cannot tell the two apart. The monthly credits of a Google AI Pro plan can pay for the calls. Keep auto-reload off so that spending stops when the credits run out.
+
+The app makes at most 26 AI calls a day, about 13 questions (`AI_CALLS_PER_DAY` in `src/laborlaw/settings.py`). The count restarts with the app.
 
 Each visitor can ask 5 questions a day, counted in a cookie. The app checks one question at a time and does not save or log questions.
 

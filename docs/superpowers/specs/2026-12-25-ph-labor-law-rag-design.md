@@ -170,19 +170,19 @@ Answers use the language of the question. Legal quotes stay in English. Each cit
 
 ### Models
 
-All model calls use Groq's free plan. **[call]** Each model below has its own limit of 10 requests per minute, 100 requests per day, 8,000 tokens per minute, and 200,000 tokens per day, according to [Groq's limits page](https://console.groq.com/docs/rate-limits) on 2026-12-25. All three support strict structured output.
+Changed on 2026-12-26: the app calls Gemini, paid with the monthly Google Cloud credits of a Google AI Pro plan ($10 a month, according to [Google's plans page](https://aistudio.google.com/docs/google-ai-plans)). It used Groq's free plan before.
 
 | Job | Model |
 |---|---|
-| Understanding the question | `openai/gpt-oss-20b` |
-| Writing the answer | `openai/gpt-oss-120b` |
+| Understanding the question | `gemini-3.5-flash-lite` |
+| Writing the answer | `gemini-3.8-flash` |
 | Judging answers in the evaluation | `qwen/qwen3.8-27b` |
 
 The judge comes from a different model family, which lowers the risk of a model favoring its own writing.
 
-At about 5,300 tokens per answer, the free limit allows roughly 35 answers per day. Measure the real number early.
+A question costs at most about $0.025 at the [prices](https://aistudio.google.com/docs/pricing) that start on 2027-01-01, an estimate from the token limits in the settings. The app therefore stops at 26 calls, or 13 questions, a day. Measure the real cost early.
 
-Gemini's free plan was rejected for the live app. Its [terms](https://ai.google.dev/gemini-api/terms) let Google use free-plan content to improve its products, allow human review, and say not to submit personal information. Workers may type personal details about a dismissal. Groq says it [does not retain inference requests by default](https://console.groq.com/docs/your-data).
+The key must come from a project with billing turned on. Google's [terms](https://aistudio.google.com/docs/terms) say paid prompts are not used to improve its products and are logged for a limited time to detect abuse. On the free plan, Google may use them, and people may read them. Workers may type personal details about a dismissal, so the free plan stays rejected.
 
 Free limits and models change without much notice. Keep model names in one settings file, and rerun the evaluation after any change. Taglish quality on these models is unknown, so test 10 Taglish questions before building further.
 
@@ -288,9 +288,9 @@ If the wage data was last checked more than 60 days ago, wage answers show a war
 - **Hosting:** Render's free web service, with no payment card on the account. It has 512 MB of memory, sleeps after 15 idle minutes, and takes about a minute to wake. Without a card, Render [suspends free services](https://render.com/docs/free) that exceed the monthly limits instead of billing.
 - **Memory risk:** nobody has measured whether the embedding model fits in 512 MB with the app. Test this in the first build step with a local container limited to 512 MB, then confirm it on Render. If it does not fit, the live app uses keyword search with the English rewrite, and the README reports scores for that setup.
 - **Sleeping:** the README links to a short screen recording for visitors who do not want to wait for the app to wake.
-- **Public limits:** 5 questions per visitor per day, and one question processed at a time. **[call]** The per-minute token limit allows about one answer per minute, so a second visitor sees a short wait message. Visitor counts reset when the app sleeps, and Groq's own limit is the final cap.
-- **When the daily limit is reached:** search still works and shows the matching legal text without a written answer. The app reads the remaining limit from Groq's response headers.
-- **Privacy:** logs keep timing, token counts, provision IDs, and outcome, without question text. Turn on Zero Data Retention in Groq's settings. The page asks people not to enter names and explains that questions are sent to Groq.
+- **Public limits:** 5 questions per visitor per day, one question processed at a time, and 26 AI calls a day for everyone together.
+- **When the daily limit is reached or the credits run out:** search still works and shows the matching legal text without a written answer.
+- **Privacy:** logs keep timing, token counts, provision IDs, and outcome, without question text. Each request tells Gemini not to add it to the project's logs. The page asks people not to enter names and explains that questions go to another company's AI.
 
 ## Testing
 
@@ -300,7 +300,7 @@ Date tests include the day before and the day of each law change. The NCR-28 cha
 
 ## Build order
 
-1. Parse the dismissal articles from the DOLE edition. Test the embedding model in a local container limited to 512 MB, and try 10 Taglish questions on Groq.
+1. Parse the dismissal articles from the DOLE edition. Test the embedding model in a local container limited to 512 MB, and try 10 Taglish questions on the model.
 2. Write 30 development questions and score vector-only search.
 3. Add versions, the date filter, keyword search, and cross-references.
 4. Add question understanding, answers, and citation checks.

@@ -214,15 +214,15 @@ REPLY = json.dumps(
 
 
 @pytest.fixture
-def run(tmp_path, monkeypatch, fake_groq):
+def run(tmp_path, monkeypatch, fake_gemini):
     monkeypatch.chdir(tmp_path)  # no .env here
-    monkeypatch.setenv("GROQ_API_KEY", "test-key")
-    fake_groq.content = REPLY
+    monkeypatch.setenv("GEMINI_API_KEY", "test-key")
+    fake_gemini.content = REPLY
     waits = []
 
     def sleep(seconds):
         waits.append(seconds)
-        fake_groq.status = 200
+        fake_gemini.status = 200
 
     def run(*argv, searcher, questions=None):
         return retrieval.main(
@@ -231,7 +231,7 @@ def run(tmp_path, monkeypatch, fake_groq):
             baseline=tmp_path / "baseline.json",
             results=tmp_path / "results/retrieval.json",
             cache_dir=tmp_path / "cache",
-            http_client=fake_groq.http_client,
+            http_client=fake_gemini.http_client,
             searcher=searcher,
             sleep=sleep,
         )
@@ -242,7 +242,7 @@ def run(tmp_path, monkeypatch, fake_groq):
     return run
 
 
-def test_refuses_unreviewed_questions(run, fake_groq, capsys):
+def test_refuses_unreviewed_questions(run, fake_gemini, capsys):
     lines = [
         question("q-1"),
         question("q-2", reviewed_by=None),
@@ -252,21 +252,21 @@ def test_refuses_unreviewed_questions(run, fake_groq, capsys):
     assert run(searcher=searcher, questions=lines) == 1
     output = capsys.readouterr().out
     assert "q-2" in output and "q-3" in output and "q-1" not in output
-    assert fake_groq.calls == 0 and searcher.calls == [] and not run.results.exists()
+    assert fake_gemini.calls == 0 and searcher.calls == [] and not run.results.exists()
 
 
-def test_says_how_many_replies_are_missing_without_a_key(run, fake_groq, monkeypatch, capsys):
+def test_says_how_many_replies_are_missing_without_a_key(run, fake_gemini, monkeypatch, capsys):
     searcher = FakeSearcher("lc-1")
     assert run(searcher=searcher) == 0  # saves the reply for q-1
-    monkeypatch.delenv("GROQ_API_KEY")
+    monkeypatch.delenv("GEMINI_API_KEY")
     searcher.calls.clear()
     capsys.readouterr()
     lines = [question(i) for i in ("q-1", "q-2", "q-3")]
     assert run(searcher=searcher, questions=lines) == 1
     output = capsys.readouterr().out
-    assert "2 of 3" in output and "GROQ_API_KEY" in output
+    assert "2 of 3" in output and "GEMINI_API_KEY" in output
     assert len(output.splitlines()) == 1
-    assert fake_groq.calls == 1 and searcher.calls == []
+    assert fake_gemini.calls == 1 and searcher.calls == []
 
 
 def test_an_excerpt_without_the_quote_is_a_miss(tmp_path):
@@ -286,7 +286,7 @@ def test_an_excerpt_without_the_quote_is_a_miss(tmp_path):
     assert missed("holiday holiday", "overtime overtime") == {"q-1": ["lc-9"]}
 
 
-def test_scores_the_four_setups_in_order(run, fake_groq, capsys):
+def test_scores_the_four_setups_in_order(run, fake_gemini, capsys):
     both = {"required": ["lc-1", "lc-2"], "basis": {"lc-1": ["sick"], "lc-2": ["closing"]}}
     lines = [
         question("q-1", pair="p"),
@@ -299,7 +299,7 @@ def test_scores_the_four_setups_in_order(run, fake_groq, capsys):
     assert run(searcher=searcher, questions=lines) == 0
 
     # q-3 needs no law, and q-4 is looked up by its number.
-    assert fake_groq.calls == 3
+    assert fake_gemini.calls == 3
     assert searcher.calls[0][0] == ["question q-1", "termination due to disease"]
     assert {day for _, day, _ in searcher.calls} == {date(2025, 1, 1)}
     assert [options for queries, _, options in searcher.calls if "question q-1" in queries] == [
@@ -339,19 +339,19 @@ def test_law_that_ended_after_the_event_is_not_outdated(run):
     assert last["outdated"] == {}
 
 
-def test_a_follow_up_question_is_read_with_its_reply(run, fake_groq):
+def test_a_follow_up_question_is_read_with_its_reply(run, fake_gemini):
     line = question("q-1", type="missing_fact", behavior="follow_up", reply="they were closing")
     assert run(searcher=FakeSearcher("lc-1"), questions=[line]) == 0
-    assert "they were closing" in fake_groq.requests[0]["messages"][0]["content"]
+    assert "they were closing" in fake_gemini.requests[0]["contents"][0]["parts"][0]["text"]
 
 
-def test_check_needs_no_key_once_replies_are_saved(run, fake_groq, monkeypatch, capsys):
+def test_check_needs_no_key_once_replies_are_saved(run, fake_gemini, monkeypatch, capsys):
     assert run(searcher=FakeSearcher("lc-1")) == 0
     run.results.replace(run.baseline)
-    monkeypatch.delenv("GROQ_API_KEY")
+    monkeypatch.delenv("GEMINI_API_KEY")
 
     assert run("--check", searcher=FakeSearcher("lc-1")) == 0
-    assert fake_groq.calls == 1
+    assert fake_gemini.calls == 1
     capsys.readouterr()
     assert run("--check", searcher=FakeSearcher("lc-2")) == 1
     assert "0.00" in capsys.readouterr().out
@@ -360,11 +360,11 @@ def test_check_needs_no_key_once_replies_are_saved(run, fake_groq, monkeypatch, 
     assert run(searcher=FakeSearcher("lc-1", "lc-3")) == 0  # only --check judges
 
 
-def test_check_without_a_baseline(run, fake_groq, capsys):
+def test_check_without_a_baseline(run, fake_gemini, capsys):
     searcher = FakeSearcher("lc-1")
     assert run("--check", searcher=searcher) == 1
     assert "baseline" in capsys.readouterr().out
-    assert fake_groq.calls == 0 and searcher.calls == []
+    assert fake_gemini.calls == 0 and searcher.calls == []
 
 
 def test_check_fails_when_a_question_was_added(run, capsys):
@@ -376,14 +376,14 @@ def test_check_fails_when_a_question_was_added(run, capsys):
     assert "q-2" in capsys.readouterr().out
 
 
-def test_stops_at_the_first_model_error_with_a_key(run, fake_groq, capsys):
-    fake_groq.status = 401
+def test_stops_at_the_first_model_error_with_a_key(run, fake_gemini, capsys):
+    fake_gemini.status = 401
     searcher = FakeSearcher("lc-1")
     assert run(searcher=searcher, questions=[question("q-1"), question("q-2")]) == 1
     output = capsys.readouterr().out
-    assert "AuthenticationError 401" in output and "q-1" in output
-    assert "GROQ_API_KEY" not in output and "test-key" not in output
-    assert fake_groq.calls == 1 and searcher.calls == []
+    assert "status 401" in output and "q-1" in output
+    assert "GEMINI_API_KEY" not in output and "test-key" not in output
+    assert fake_gemini.calls == 1 and searcher.calls == []
 
 
 def test_refuses_an_index_without_vectors(run):
@@ -391,15 +391,15 @@ def test_refuses_an_index_without_vectors(run):
         run(searcher=None)
 
 
-def test_waits_out_a_minute_limit(run, fake_groq):
-    fake_groq.status, fake_groq.headers = 429, {"retry-after": "7"}
+def test_waits_out_a_minute_limit(run, fake_gemini):
+    fake_gemini.status = 429
     assert run(searcher=FakeSearcher("lc-1")) == 0
-    assert run.waits == [7] and fake_groq.calls == 2
+    assert run.waits == [7] and fake_gemini.calls == 2
 
 
-def test_stops_on_a_daily_limit(run, fake_groq, capsys):
-    fake_groq.status, fake_groq.headers = 429, {"retry-after": "3600"}
+def test_stops_on_a_daily_limit(run, fake_gemini, capsys):
+    fake_gemini.status = 402  # no credits left
     lines = [question("q-1"), question("q-2")]
     assert run(searcher=FakeSearcher("lc-1"), questions=lines) == 1
-    assert run.waits == [] and fake_groq.calls == 1
-    assert "daily limit" in capsys.readouterr().out
+    assert run.waits == [] and fake_gemini.calls == 1
+    assert "Daily limit" in capsys.readouterr().out

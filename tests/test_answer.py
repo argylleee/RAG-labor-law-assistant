@@ -311,9 +311,9 @@ def test_uses_the_answer_model_and_limit(spy_llm):
     assert spy_llm.max_output_tokens == settings.MAX_ANSWER_TOKENS
 
 
-def test_reply_from_groq_is_parsed(fake_groq, hit_296):
-    fake_groq.content = draft().model_dump_json()
-    llm = LLM("test-key", http_client=fake_groq.http_client)
+def test_reply_from_the_model_is_parsed(fake_gemini, hit_296):
+    fake_gemini.content = draft().model_dump_json()
+    llm = LLM("test-key", http_client=fake_gemini.http_client)
     reply = draft_answer(llm, "q", None, FACTS, [hit_296], DAY, today=TODAY)
     assert citation_problems(reply.value, [hit_296], DAY) == []
 

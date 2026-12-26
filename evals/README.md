@@ -43,7 +43,7 @@ python evals/retrieval.py
 
 Build the index again after any change to `data/provisions.json`.
 
-The first run needs `GROQ_API_KEY`, in the environment or in `.env`, for 25 short model calls. Replies are saved in `evals/cache/`, and later runs need no key. Commit that folder: without it, `--check` needs a key on every other machine. Scores are written to `evals/results/retrieval.json`, which is not committed.
+The first run needs `GEMINI_API_KEY`, in the environment or in `.env`, for 25 short model calls. Replies are saved in `evals/cache/`, and later runs need no key. Commit that folder: without it, `--check` needs a key on every other machine. Scores are written to `evals/results/retrieval.json`, which is not committed.
 
 To accept a result as the baseline, copy it:
 

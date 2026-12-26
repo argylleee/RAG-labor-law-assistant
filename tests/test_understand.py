@@ -65,10 +65,10 @@ def test_uses_the_model_and_limit_from_settings_and_returns_the_value(spy_llm):
     assert spy_llm.max_output_tokens == 1_000
 
 
-def test_reply_from_groq_is_parsed(fake_groq):
-    fake_groq.content = Understanding(**FACTS).model_dump_json()
+def test_reply_from_the_model_is_parsed(fake_gemini):
+    fake_gemini.content = Understanding(**FACTS).model_dump_json()
     facts = understand(
-        LLM("test-key", http_client=fake_groq.http_client), "Tinanggal ako", None, TODAY
+        LLM("test-key", http_client=fake_gemini.http_client), "Tinanggal ako", None, TODAY
     )
     assert facts.event_date == date(2025, 3, 1)
 

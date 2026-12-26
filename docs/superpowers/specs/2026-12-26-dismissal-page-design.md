@@ -85,7 +85,7 @@ The idea is a carbon-copy office form. Color shows who is speaking.
 ### Limits
 
 - 5 submissions per browser per day, by Philippine date. A follow-up reply counts as one.
-- The count is kept in a cookie, and not by IP address. **[call]** Many mobile users in the Philippines share one address, so an address limit could lock out strangers. Clearing cookies gets around it. Groq's own daily limit is the final cap.
+- The count is kept in a cookie, and not by IP address. **[call]** Many mobile users in the Philippines share one address, so an address limit could lock out strangers. Clearing cookies gets around it. A cap of 26 AI calls a day for everyone together protects the credits.
 - One question runs at a time. A second visitor sees "Someone else's question is being checked. Please try again in a minute." This does not use up one of their 5.
 - Requests over 20,000 bytes are refused.
 
@@ -118,7 +118,7 @@ Messages from the backend change to plain language:
 ## Known limits
 
 - The citation check covers quotes. It does not check the app's own explanation, so the evaluation has to measure that.
-- Written answers can only be tested with fake replies until there is a Groq key.
+- Written answers can only be tested with fake replies until there is a Gemini key.
 - A fluent Tagalog speaker should check the headline and the example question.
 
 ## Left to the builder

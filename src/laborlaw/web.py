@@ -41,7 +41,7 @@ HEADERS = {
     "X-Content-Type-Options": "nosniff",
 }
 
-# The free AI limit allows about one answer a minute.
+# Keeps memory and AI costs steady on a small host.
 one_at_a_time = threading.Lock()
 
 
@@ -56,7 +56,7 @@ async def lifespan(app: FastAPI):
         embedder.embed_queries(["Tinanggal ako sa trabaho"])
         app.state.embed_ms = round((time.perf_counter() - start) * 1000)
     app.state.searcher = Searcher(settings.INDEX_DIR, embedder)
-    app.state.llm = LLM(settings.groq_api_key())
+    app.state.llm = LLM(settings.gemini_api_key(), calls_per_day=settings.AI_CALLS_PER_DAY)
     yield
 
 
@@ -171,8 +171,8 @@ def check_the_law(
     return _count(_page(request, "result.html", outcome=outcome, points=points, **typed), asked + 1)
 
 
-# shortcut: clearing cookies resets the count, add a server-side count if one visitor drains the
-# daily limit. Not by IP address: many mobile users in the Philippines share one.
+# shortcut: clearing cookies resets the count, add a server-side count per visitor if one drains
+# AI_CALLS_PER_DAY. Not by IP address: many mobile users in the Philippines share one.
 def _asked_today(request: Request) -> int:
     day, _, count = request.cookies.get("asked", "").partition(":")
     valid = day == today().isoformat() and re.fullmatch(r"[0-9]{1,3}", count)

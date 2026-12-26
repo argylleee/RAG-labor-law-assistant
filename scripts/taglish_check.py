@@ -1,4 +1,4 @@
-"""Shows how well the first model call reads Taglish questions. Needs GROQ_API_KEY."""
+"""Shows how well the first model call reads Taglish questions. Needs GEMINI_API_KEY."""
 
 import argparse
 import json
@@ -23,7 +23,7 @@ def main(argv=None, *, cache_dir=CACHE_DIR, http_client=None, sleep=time.sleep) 
     parser.add_argument("--model", default=settings.UNDERSTAND_MODEL)
     model = parser.parse_args(argv).model
 
-    key = settings.groq_api_key()
+    key = settings.gemini_api_key()
     llm = LLM(key, cache_dir=cache_dir, http_client=http_client)
     cases = [json.loads(line) for line in QUESTIONS.read_text(encoding="utf-8").splitlines()]
     right = failed = 0
@@ -34,7 +34,7 @@ def main(argv=None, *, cache_dir=CACHE_DIR, http_client=None, sleep=time.sleep) 
                 facts = understand(llm, case["question"], None, TODAY, model=model)
             except LimitReached as limit:
                 if limit.daily:
-                    print(f"Groq daily limit reached. Run again in {limit.retry_after:.0f} s.")
+                    print("Daily limit reached or no credits left. Try again tomorrow.")
                     print("Saved responses are kept, so only the rest will be asked.")
                     return 1
                 print(f"Minute limit, waiting {limit.retry_after:g} s")
@@ -43,7 +43,7 @@ def main(argv=None, *, cache_dir=CACHE_DIR, http_client=None, sleep=time.sleep) 
             except ModelError as error:
                 if not key:
                     print(
-                        "No API key, and not every response is saved. Set GROQ_API_KEY in the "
+                        "No API key, and not every response is saved. Set GEMINI_API_KEY in the "
                         "environment or in a .env file in the current folder."
                     )
                     return 1

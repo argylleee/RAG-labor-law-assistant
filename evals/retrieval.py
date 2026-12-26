@@ -167,7 +167,7 @@ def main(
 
     # An article is looked up by its number (Searcher.lookup_article), which is not a search.
     scored = [q for q in all_questions if q.required and q.behavior != "article"]
-    key = settings.groq_api_key()
+    key = settings.gemini_api_key()
     llm = LLM(key, cache_dir=cache_dir, http_client=http_client)
     queries = {}
     for q in scored:
@@ -176,7 +176,7 @@ def main(
                 facts = understand(llm, q.question, q.reply, TODAY)
             except LimitReached as limit:
                 if limit.daily:
-                    print(f"Groq daily limit reached. Run again in {limit.retry_after:.0f} s.")
+                    print("Daily limit reached or no credits left. Try again tomorrow.")
                     return 1
                 print(f"Minute limit, waiting {limit.retry_after:g} s")
                 sleep(limit.retry_after)
@@ -190,7 +190,7 @@ def main(
     if missing := len(scored) - len(queries):
         print(
             f"{missing} of {len(scored)} questions have no saved reply. "
-            "Set GROQ_API_KEY and run again to ask the model."
+            "Set GEMINI_API_KEY and run again to ask the model."
         )
         return 1
 

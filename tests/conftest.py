@@ -8,15 +8,17 @@ from laborlaw.dole_pdf import body_text
 from laborlaw.llm import Reply
 
 
-class FakeGroq:
-    """Stands in for Groq's HTTP API. Set the attributes, then pass `http_client` to `LLM`."""
+class FakeGemini:
+    """Stands in for Gemini's HTTP API. Set the attributes, then pass `http_client` to `LLM`."""
 
     def __init__(self):
         self.requests: list[dict] = []
+        self.urls: list[str] = []
+        self.keys: list[str | None] = []
         self.status = 200
-        self.headers: dict[str, str] = {}
+        self.retry_delay = "7s"  # sent with status 429
         self.content = "{}"  # the model's reply text
-        self.finish_reason = "stop"
+        self.finish_reason = "STOP"
         self.body: str | None = None  # replaces the whole JSON response body
         self.error: type[httpx.TransportError] | None = None
         self.http_client = httpx.Client(transport=httpx.MockTransport(self._handle))
@@ -27,31 +29,35 @@ class FakeGroq:
 
     def _handle(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(json.loads(request.content))
+        self.urls.append(str(request.url))
+        self.keys.append(request.headers.get("x-goog-api-key"))
         if self.error:
             raise self.error("fake failure", request=request)
         if self.body is not None:
-            headers = {"content-type": "application/json", **self.headers}
-            return httpx.Response(self.status, headers=headers, text=self.body)
-        completion = {
-            "id": "chatcmpl-fake",
-            "object": "chat.completion",
-            "created": 0,
-            "model": self.requests[-1]["model"],
-            "choices": [
+            return httpx.Response(self.status, text=self.body)
+        if self.status == 429:
+            error = {"details": [{"retryDelay": self.retry_delay}]}
+            return httpx.Response(429, json={"error": error})
+        reply = {
+            "candidates": [
                 {
-                    "index": 0,
-                    "message": {"role": "assistant", "content": self.content},
-                    "finish_reason": self.finish_reason,
+                    "content": {"role": "model", "parts": [{"text": self.content}]},
+                    "finishReason": self.finish_reason,
                 }
             ],
-            "usage": {"prompt_tokens": 11, "completion_tokens": 7, "total_tokens": 18},
+            "usageMetadata": {
+                "promptTokenCount": 11,
+                "candidatesTokenCount": 4,
+                "thoughtsTokenCount": 3,
+                "totalTokenCount": 18,
+            },
         }
-        return httpx.Response(self.status, headers=self.headers, json=completion)
+        return httpx.Response(self.status, json=reply)
 
 
 @pytest.fixture
-def fake_groq():
-    fake = FakeGroq()
+def fake_gemini():
+    fake = FakeGemini()
     yield fake
     fake.http_client.close()
 

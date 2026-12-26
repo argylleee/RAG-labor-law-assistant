@@ -30,7 +30,7 @@ def client(index_dir, monkeypatch):
     """The app with keyword search and no AI key."""
     monkeypatch.setattr(web.settings, "USE_VECTORS", False)
     monkeypatch.setattr(web.settings, "INDEX_DIR", index_dir)
-    monkeypatch.setattr(web.settings, "groq_api_key", lambda: None)
+    monkeypatch.setattr(web.settings, "gemini_api_key", lambda: None)
     with TestClient(web.app) as client:
         yield client
 
@@ -68,7 +68,7 @@ def test_home_page_asks_the_question(client):
     assert "Tinanggal ka ba sa trabaho?" in text
     assert 'maxlength="1000"' in text and 'spellcheck="false"' in text
     assert "your question is sent to another company's AI" in " ".join(text.split())
-    assert "Groq" not in text
+    assert not re.search("Groq|Gemini|Google", text)
 
 
 def test_example_link_fills_in_the_question(client):
