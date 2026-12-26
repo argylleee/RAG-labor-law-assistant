@@ -9,35 +9,15 @@ from datetime import date
 from enum import StrEnum
 from typing import Literal
 
-from laborlaw import settings
+from laborlaw import settings, texts
 from laborlaw.answer import Draft, citation_problems, draft_answer
 from laborlaw.corpus import Provision
 from laborlaw.llm import LLM, LimitReached, ModelError
 from laborlaw.search import Hit, Searcher, SearchOptions
+from laborlaw.texts import Text, join
 from laborlaw.understand import Understanding, understand
 
 log = logging.getLogger(__name__)
-
-DISMISSAL_ONLY = (
-    "This service only covers losing your job. It cannot answer questions about pay or leave yet."
-)
-OUT_OF_SCOPE = (
-    "This service only covers losing your job under the Philippine Labor Code. Another law, a "
-    "DOLE order or a court ruling may apply to your question."
-)
-NOT_SETTLED = (
-    "The Labor Code articles in this service do not clearly answer your question. Another law, a "
-    "DOLE order or a court ruling may apply."
-)
-PAUSED = "We have reached the limit for written answers for now. Please try again later."
-UNAVAILABLE = "We cannot write an answer right now. Please try again later."
-UNCITED = (
-    "We wrote an answer but could not match it to the exact words of the law, so we are not "
-    "showing it."
-)
-# How a message without a written answer ends, with and without law to show.
-MATCHING = "These articles may be related. Not all of them apply to you."
-NONE_FOUND = "We did not find a matching article. Asking in English may help."
 
 MAX_ARTICLES = 10
 # Atomic, so that "30 days" cannot be read as article 3 nor "1,000" as article 1.
@@ -68,7 +48,7 @@ class Kind(StrEnum):
 @dataclass(frozen=True)
 class Outcome:
     kind: Kind
-    message: str  # follow-up question, or why there is no written answer
+    message: Text  # follow-up question, or why there is no written answer
     draft: Draft | None = None
     hits: tuple[Hit, ...] = ()
     articles: tuple[Provision, ...] = ()
@@ -101,7 +81,7 @@ def ask(
         named = _articles(searcher, _article_numbers(question))
         if not named.articles:
             return without
-        message = f"{_reason(error)} {named.message}".strip()
+        message = join(named.message, _reason(error))
         return replace(named, message=message, retry=True)
 
     outcome = _outcome(searcher, llm, question, reply, facts, event_date, today)
@@ -118,9 +98,9 @@ def _outcome(
     today: date,
 ) -> Outcome:
     if facts.topic == "out_of_scope":
-        return Outcome(Kind.DECLINED, OUT_OF_SCOPE)
+        return Outcome(Kind.DECLINED, texts.OUT_OF_SCOPE)
     if facts.topic in ("wages", "leave"):
-        return Outcome(Kind.DECLINED, DISMISSAL_ONLY)
+        return Outcome(Kind.DECLINED, texts.DISMISSAL_ONLY)
     # Without a number in it, an article question is answered like any other.
     if facts.topic == "article_lookup" and (numbers := _article_numbers(question)):
         return _articles(searcher, numbers)
@@ -130,11 +110,11 @@ def _outcome(
         return _outside_coverage(day, today)
     follow_up = (facts.follow_up_question or "").strip()
     if facts.missing_facts and follow_up and reply is None:
-        return Outcome(Kind.FOLLOW_UP, follow_up, event_date=day)
+        return Outcome(Kind.FOLLOW_UP, Text(follow_up, follow_up), event_date=day)
 
     hits = _search(searcher, [question, facts.english_query], day)
     if not hits:
-        return Outcome(Kind.DECLINED, NOT_SETTLED, event_date=day)
+        return Outcome(Kind.DECLINED, texts.NOT_SETTLED, event_date=day)
 
     try:
         draft = draft_answer(llm, question, reply, facts, list(hits), day, today=today).value
@@ -143,11 +123,12 @@ def _outcome(
 
     # Checked first: a draft that declines has no claims, so it would fail the citation check.
     if not draft.can_answer:
-        return Outcome(Kind.DECLINED, NOT_SETTLED, hits=hits, event_date=day)
+        return Outcome(Kind.DECLINED, texts.NOT_SETTLED, hits=hits, event_date=day)
     if problems := citation_problems(draft, list(hits), day):
         log.warning("citation check failed: %s", "; ".join(problems))
-        return Outcome(Kind.PROVISIONS, f"{UNCITED} {MATCHING}", hits=hits, event_date=day)
-    return Outcome(Kind.ANSWER, "", draft=draft, hits=hits, event_date=day)
+        message = join(texts.UNCITED, texts.MATCHING)
+        return Outcome(Kind.PROVISIONS, message, hits=hits, event_date=day)
+    return Outcome(Kind.ANSWER, join(), draft=draft, hits=hits, event_date=day)
 
 
 def long_date(day: date) -> str:
@@ -159,12 +140,11 @@ def _covered(day: date, today: date) -> bool:
 
 
 def _outside_coverage(day: date, today: date) -> Outcome:
-    message = (
-        f"The date in your question is {long_date(day)}. This service covers dates from "
-        f"{long_date(settings.COVERAGE_START)} to {long_date(today)}."
+    message = texts.DATE_NOT_COVERED.format(
+        date=long_date(day), start=long_date(settings.COVERAGE_START), today=long_date(today)
     )
     if day > today:
-        message += " Enter today's date to see the law as it stands now."
+        message = join(message, texts.DATE_IN_FUTURE)
     return Outcome(Kind.DECLINED, message, event_date=day)
 
 
@@ -178,18 +158,17 @@ def _search(searcher: Searcher, queries: list[str], day: date) -> tuple[Hit, ...
 
 def _without_answer(error: LimitReached | ModelError, hits: tuple[Hit, ...], day: date) -> Outcome:
     log.warning("no written answer: %s", error)  # these messages hold no visitor text
-    message = f"{_reason(error)} {MATCHING if hits else NONE_FOUND}"
+    message = join(_reason(error), texts.MATCHING if hits else texts.NONE_FOUND)
     return Outcome(Kind.PROVISIONS, message, hits=hits, event_date=day, retry=True)
 
 
-def _reason(error: LimitReached | ModelError) -> str:
+def _reason(error: LimitReached | ModelError) -> Text:
     if isinstance(error, ModelError):
-        return UNAVAILABLE
+        return texts.UNAVAILABLE
     if error.daily:
-        return PAUSED
+        return texts.PAUSED
     seconds = max(1, math.ceil(error.retry_after))
-    wait = f"{seconds} second{'' if seconds == 1 else 's'}"
-    return f"Too many people are asking right now. Please try again in {wait}."
+    return texts.WAIT_ONE_SECOND if seconds == 1 else texts.WAIT.format(n=seconds)
 
 
 def _article_numbers(question: str) -> list[str]:
@@ -218,9 +197,10 @@ def _articles(searcher: Searcher, numbers: list[str]) -> Outcome:
     found = {number: searcher.lookup_article(number) for number in numbers[:MAX_ARTICLES]}
     notes = []
     if missing := [number for number, articles in found.items() if not articles]:
-        notes.append(f"This app has no Labor Code article numbered {' or '.join(missing)}.")
+        numbered = Text(" o ".join(missing), " or ".join(missing))
+        notes.append(texts.NO_SUCH_ARTICLE.format(n=numbered))
     if len(numbers) > MAX_ARTICLES:
-        notes.append(f"Only the first {MAX_ARTICLES} article numbers in your question are shown.")
+        notes.append(texts.TOO_MANY_NUMBERS.format(limit=MAX_ARTICLES))
     articles = tuple(dict.fromkeys(p for group in found.values() for p in group))
     kind = Kind.ARTICLE if articles else Kind.DECLINED
-    return Outcome(kind, " ".join(notes), articles=articles)
+    return Outcome(kind, join(*notes), articles=articles)

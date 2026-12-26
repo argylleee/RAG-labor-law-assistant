@@ -15,11 +15,6 @@ MAX_UNDERSTAND_TOKENS = 1_000  # includes reasoning
 COVERAGE_START = date(2022, 1, 1)
 QUESTIONS_PER_VISITOR_PER_DAY = 5
 
-DISCLAIMER = (
-    "This is legal information, not legal advice. Court rulings can change or add to this "
-    "answer. For help with your case, contact DOLE."
-)
-
 # False means keyword search only, for hosts where the model does not fit.
 USE_VECTORS = True
 

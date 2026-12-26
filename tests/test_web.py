@@ -14,6 +14,7 @@ from laborlaw.answer import Claim, Draft
 from laborlaw.corpus import load_corpus
 from laborlaw.pipeline import Kind, Outcome
 from laborlaw.search import Hit, build_index
+from laborlaw.texts import Text
 
 CORPUS = load_corpus(Path("data/provisions.json"))
 
@@ -116,6 +117,10 @@ def hits(*provision_ids):
     return tuple(Hit(real(i), real(i).text, "search") for i in provision_ids)
 
 
+def same(text):
+    return Text(text, text)
+
+
 def answered(quote="an employee who is allowed to work after a probationary period", **changes):
     draft = Draft(
         can_answer=True,
@@ -124,7 +129,7 @@ def answered(quote="an employee who is allowed to work after a probationary peri
         claims=[Claim(text="Lampas na sa probation.", provision_id="lc-296", quote=quote)],
     )
     fields = {"draft": draft, "hits": hits("lc-294", "lc-296"), "event_date": DAY}
-    return Outcome(Kind.ANSWER, "", **fields | {"language": "taglish"} | changes)
+    return Outcome(Kind.ANSWER, same(""), **fields | {"language": "taglish"} | changes)
 
 
 @pytest.fixture
@@ -195,7 +200,7 @@ def test_assumptions_are_shown_only_when_there_are_some(client, fake_ask):
 
 
 def test_follow_up_carries_the_question_and_only_the_typed_date(client, fake_ask):
-    fake_ask.result = Outcome(Kind.FOLLOW_UP, "Kailan ka natanggal?", event_date=DAY)
+    fake_ask.result = Outcome(Kind.FOLLOW_UP, same("Kailan ka natanggal?"), event_date=DAY)
     page = html.unescape(post(client, question=QUESTION))
     assert "Kailan ka natanggal?" in main_text(page)
     assert f'<input type="hidden" name="original" value="{QUESTION}">' in page
@@ -226,13 +231,15 @@ def test_matching_articles_are_shown_when_there_is_no_answer(client):
 
 
 def test_refusal_shows_the_reason_and_no_articles(client, fake_ask):
-    fake_ask.result = Outcome(Kind.DECLINED, "Not covered.", hits=hits("lc-296"), event_date=DAY)
+    fake_ask.result = Outcome(
+        Kind.DECLINED, same("Not covered."), hits=hits("lc-296"), event_date=DAY
+    )
     text = main_text(post(client, question=QUESTION))
     assert "Not covered." in text and "Article" not in text
 
 
 def test_article_lookup_explains_the_renumbering(client, fake_ask):
-    fake_ask.result = Outcome(Kind.ARTICLE, "", articles=(real("lc-282"), real("lc-297")))
+    fake_ask.result = Outcome(Kind.ARTICLE, same(""), articles=(real("lc-282"), real("lc-297")))
     text = main_text(post(client, question="What does Article 282 say?"))
     assert "renumbered in 2015, so one number can mean two articles" in text
     assert "Article 282" in text and "Article 297 formerly 282 Termination by Employer" in text
@@ -240,7 +247,7 @@ def test_article_lookup_explains_the_renumbering(client, fake_ask):
 
 def test_article_lookup_labels_law_that_has_ended(client, fake_ask):
     ended = (real("lc-old-130"), next(p for p in CORPUS if p.status == "superseded"))
-    fake_ask.result = Outcome(Kind.ARTICLE, "No article 999.", articles=ended)
+    fake_ask.result = Outcome(Kind.ARTICLE, same("No article 999."), articles=ended)
     text = main_text(post(client, question="Article 130"))
     assert "Former Article 130" in text and "No article 999." in text
     assert "Repealed. This is no longer the law since June 21, 2011." in text
@@ -252,7 +259,7 @@ def test_long_article_text_can_be_opened_in_full(client, fake_ask):
     assert page.count("Read the whole article") == 1
     assert "covered by an apprenticeship agreement" in " ".join(page.split())
     assert "covered by an apprenticeship agreement" not in main_text(page)
-    fake_ask.result = Outcome(Kind.ARTICLE, "", articles=(real("lc-296"),))
+    fake_ask.result = Outcome(Kind.ARTICLE, same(""), articles=(real("lc-296"),))
     assert "Read the whole article" not in post(client, question="Article 296")
 
 
@@ -295,13 +302,13 @@ def test_bad_date_is_refused(client, fake_ask, value):
 def test_todays_date_in_manila_is_accepted(client, monkeypatch):
     monkeypatch.setattr(web, "today", lambda: date(2026, 12, 27))  # still the 26th in UTC
     text = main_text(post(client, question="dismissed on probation", event_date="2026-12-27"))
-    assert "This service covers dates" not in text and "Article" in text
+    assert "Artikulo covers dates" not in text and "Article" in text
 
 
 def test_markup_in_a_question_is_shown_as_text(client, fake_ask):
     bad = '</textarea><script>x</script>" autofocus'
-    follow_up = Outcome(Kind.FOLLOW_UP, bad)
-    declined = Outcome(Kind.DECLINED, bad)
+    follow_up = Outcome(Kind.FOLLOW_UP, same(bad))
+    declined = Outcome(Kind.DECLINED, same(bad))
     for fake_ask.result in (answered(), follow_up, declined, RuntimeError()):
         status = 500 if isinstance(fake_ask.result, Exception) else 200
         page = post(client, status=status, question=bad)
@@ -433,7 +440,7 @@ def test_source_opens_beside_the_answer(client, fake_ask):
 
 def test_only_the_five_best_matches_are_shown(client, fake_ask):
     found = hits("lc-292", "lc-294", "lc-296", "lc-297", "lc-298", "lc-299")
-    fake_ask.result = Outcome(Kind.PROVISIONS, "x", hits=found)
+    fake_ask.result = Outcome(Kind.PROVISIONS, same("x"), hits=found)
     text = main_text(post(client, question=QUESTION))
     assert "Article 298" in text and "Article 299" not in text
 
@@ -441,7 +448,7 @@ def test_only_the_five_best_matches_are_shown(client, fake_ask):
 def test_reply_to_the_fifth_question_is_accepted(client, fake_ask):
     for _ in range(4):
         post(client, question=QUESTION)
-    fake_ask.result = Outcome(Kind.FOLLOW_UP, "Kailan?")
+    fake_ask.result = Outcome(Kind.FOLLOW_UP, same("Kailan?"))
     post(client, question=QUESTION)
     post(client, status=429, question=QUESTION)
     fake_ask.result = answered()
@@ -457,7 +464,7 @@ def test_reply_to_the_fifth_question_is_accepted(client, fake_ask):
     ],
 )
 def test_question_without_an_answer_can_be_sent_again_and_is_not_counted(client, fake_ask, fields):
-    fake_ask.result = Outcome(Kind.PROVISIONS, "x", hits=hits("lc-296"), retry=True)
+    fake_ask.result = Outcome(Kind.PROVISIONS, same("x"), hits=hits("lc-296"), retry=True)
     for _ in range(6):
         page = html.unescape(post(client, **fields))
     sent = dict(re.findall(r'<input type="hidden" name="(\w+)" value="([^"]*)">', page))

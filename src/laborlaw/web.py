@@ -14,13 +14,14 @@ from fastapi import FastAPI, Form, Request, Response
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 
-from laborlaw import settings
+from laborlaw import settings, texts
 from laborlaw.answer import law_quote
-from laborlaw.corpus import Provision, Status
+from laborlaw.corpus import ENDED, Provision, Status
 from laborlaw.embed import Embedder
 from laborlaw.llm import LLM
-from laborlaw.pipeline import MATCHING, UNCITED, Kind, Outcome, ask, long_date
+from laborlaw.pipeline import Kind, Outcome, ask, long_date
 from laborlaw.search import Searcher
+from laborlaw.texts import Text, join
 
 log = logging.getLogger(__name__)
 
@@ -93,7 +94,7 @@ def _page(request: Request, name: str, status_code: int = 200, **context) -> Res
     context |= {
         "checked_on": request.app.state.searcher.checked_on,
         "coverage_start": settings.COVERAGE_START,
-        "disclaimer": settings.DISCLAIMER,
+        "disclaimer": texts.DISCLAIMER,
         "examples": EXAMPLES,
         "max_chars": MAX_QUESTION_CHARS,
         "today": today(),
@@ -125,28 +126,26 @@ def check_the_law(
     is_reply = bool(original)
     typed = {"question": question, "event_date": event_date, "original": original, "reply": reply}
 
-    def refuse(error: str, status_code: int = 400, **changes) -> Response:
+    def refuse(error: Text, status_code: int = 400, **changes) -> Response:
         return _page(request, "ask.html", status_code, error=error, **typed | changes)
 
     if not (reply if is_reply else question):
         if is_reply:
-            return refuse("Please write your reply first. If you do not know, say so.")
-        return refuse("Please write what happened first.")
+            return refuse(texts.EMPTY_REPLY)
+        return refuse(texts.EMPTY_QUESTION)
     if max(map(len, (question, original, reply))) > MAX_QUESTION_CHARS:
-        return refuse(f"Please shorten this to {MAX_QUESTION_CHARS:,} characters or fewer.")
+        return refuse(texts.TOO_LONG.format(limit=MAX_QUESTION_CHARS))
     try:
         day = date.fromisoformat(event_date) if event_date else None
     except ValueError:
-        error = "That date does not look right. Please check it, or leave it empty."
-        return refuse(error, event_date="")
+        return refuse(texts.BAD_DATE, event_date="")
 
     asked = _asked_today(request)
     limit = settings.QUESTIONS_PER_VISITOR_PER_DAY
     if asked >= limit + is_reply:  # one more for a reply that the last question asked for
-        return refuse(f"You have asked {limit} questions today. Please come back tomorrow.", 429)
+        return refuse(texts.DAY_LIMIT.format(n=limit), 429)
     if not one_at_a_time.acquire(blocking=False):
-        error = "Someone else's question is being checked. Please try again in a minute."
-        return refuse(error, 503)
+        return refuse(texts.BUSY, 503)
     try:
         outcome = ask(
             request.app.state.searcher,
@@ -158,7 +157,7 @@ def check_the_law(
         )
     except Exception as error:  # noqa: BLE001
         log.error("ask failed: %s", type(error).__name__)  # the message can quote the visitor
-        return refuse("Something went wrong on our side. Please try again.", 500)
+        return refuse(texts.APP_ERROR, 500)
     finally:
         one_at_a_time.release()
 
@@ -168,7 +167,7 @@ def check_the_law(
         return _count(_page(request, "ask.html", **follow_up), asked + 1)
     points = _points(outcome) if outcome.kind == Kind.ANSWER else []
     if points is None:
-        message = f"{UNCITED} {MATCHING}"
+        message = join(texts.UNCITED, texts.MATCHING)
         outcome = replace(outcome, kind=Kind.PROVISIONS, message=message)
     typed["question"] = original or question
     page = _page(request, "result.html", outcome=outcome, points=points, **typed)
@@ -209,16 +208,17 @@ def _points(outcome: Outcome) -> list[tuple[str, Provision, str]] | None:
     return points
 
 
-def status_line(provision: Provision) -> str:
-    ended = long_date(provision.effective_to) if provision.effective_to else ""
-    match provision.status:
-        case Status.REPEALED:
-            return f"Repealed. This is no longer the law since {ended}."
-        case Status.SUPERSEDED:
-            return f"Replaced by a newer version on {ended}."
-        case Status.SUSPENDED:
-            return "Suspended. This is not the law right now."
-    return f"In force since {long_date(provision.effective_from)}."
+def status_line(provision: Provision) -> Text:
+    labels = {
+        Status.IN_FORCE: texts.IN_FORCE,
+        Status.REPEALED: texts.REPEALED,
+        Status.SUPERSEDED: texts.SUPERSEDED,
+        Status.SUSPENDED: texts.SUSPENDED,
+    }
+    ended = provision.status in ENDED and provision.effective_to
+    return labels[provision.status].format(
+        date=long_date(ended if ended else provision.effective_from)
+    )
 
 
 templates.env.filters["status_line"] = status_line

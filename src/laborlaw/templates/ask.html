@@ -4,7 +4,7 @@
 <div class="ask">
   <div class="intro">
     {% if original %}
-    <h1 class="follow-up"{% if outcome and outcome.language == "taglish" %} lang="fil"{% endif %}>{{ outcome.message if outcome else "We need one more detail" }}</h1>
+    <h1 class="follow-up"{% if outcome and outcome.language == "taglish" %} lang="fil"{% endif %}>{{ outcome.message.en if outcome else "We need one more detail" }}</h1>
     <p>The answer depends on this. If you do not know, say so and you will get the general rule.</p>
     {% else %}
     <h1 lang="fil">Tinanggal ka ba sa trabaho?</h1>
@@ -14,7 +14,7 @@
   <div class="pad">
     <form method="post" action="/">
       {% if error %}
-      <p class="error" id="error" role="alert">{{ error }}</p>
+      <p class="error" id="error" role="alert">{{ error.en }}</p>
       {% endif %}
       {# Each textarea stays on one line: spaces inside it become part of the text. #}
       {% if original %}

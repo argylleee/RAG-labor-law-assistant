@@ -38,8 +38,8 @@
   </div>
   {% else %}
   <div class="spread articles">
-    {% if outcome.message %}
-    <div class="row lead"><div class="says pink"><p>{{ outcome.message }}</p></div></div>
+    {% if outcome.message.en %}
+    <div class="row lead"><div class="says pink"><p>{{ outcome.message.en }}</p></div></div>
     {% endif %}
     {% if outcome.kind == "article" %}
     <div class="row"><div class="says"><p>The Labor Code was renumbered in 2015, so one number can mean two articles.</p></div></div>
