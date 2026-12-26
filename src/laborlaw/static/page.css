@@ -1,0 +1,55 @@
+/* A carbon-copy form. White is the app speaking, yellow is the law and nothing else,
+   pink means there is no written answer. */
+@font-face{font-family:"Besley";src:url(fonts/besley-800.woff2) format("woff2");font-weight:800;font-display:swap}
+@font-face{font-family:"Libre Franklin";src:url(fonts/libre-franklin.woff2) format("woff2");font-weight:400 800;font-display:swap}
+
+:root{
+  --carbon:#20307a;--carbon-deep:#172259;--ink:#161b33;--muted:#535a78;
+  --white:#fff;--yellow:#ffe57a;--yellow-edge:#dcb93a;--pink:#f8c3cd;--pink-edge:#d98b9a;
+  --side:clamp(1.1rem,3vw,2.25rem);
+  color-scheme:light;accent-color:var(--carbon);
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--carbon);color:var(--white);font:1.0625rem/1.55 "Libre Franklin",sans-serif;overflow-wrap:break-word}
+.wrap{max-inline-size:71rem;margin-inline:auto;padding-inline:clamp(1rem,4vw,2.5rem)}
+h1,h2,h3{text-wrap:balance;margin:0;font-weight:800}
+p,blockquote{margin:0;text-wrap:pretty}
+a{color:inherit;text-underline-offset:.18em}
+:focus-visible{outline:3px solid var(--ink);outline-offset:2px;box-shadow:0 0 0 2px var(--white)}
+
+/* Asking */
+.ask{display:grid;gap:2.25rem;padding-block:clamp(2rem,6vw,4.5rem) 3rem}
+.intro{display:grid;gap:1.1rem;align-content:start}
+.intro h1{font-family:"Besley",serif;font-size:clamp(2.5rem,1.4rem + 4.4vw,4.75rem);line-height:1;letter-spacing:-.025em}
+.intro h1.follow-up{font-size:clamp(1.9rem,1.2rem + 3vw,3.4rem);line-height:1.05}
+.intro p{font-size:1.1875rem;max-inline-size:32ch}
+.examples{margin:0;padding:0;list-style:none;display:grid;gap:.25rem;align-content:start;order:1}
+.examples a{display:block;padding-block:.6rem;max-inline-size:36ch}
+.pad{position:relative;align-self:start;color:var(--ink);background:var(--white);padding:2.6rem clamp(1.1rem,4vw,2.25rem) 2rem;margin-inline-end:16px;
+  /* the yellow and pink copies under the top sheet */
+  box-shadow:8px 8px 0 -1px var(--yellow),8px 8px 0 0 var(--yellow-edge),16px 16px 0 -1px var(--pink),16px 16px 0 0 var(--pink-edge)}
+.pad::before{content:"";position:absolute;inset:.7rem 1rem auto;block-size:.7rem;background:radial-gradient(circle at center,var(--carbon) .3rem,transparent .33rem) 0 0/1.5rem .7rem round no-repeat}
+form{display:grid;gap:1.4rem}
+.field{display:grid;gap:.4rem}
+label{font-weight:600;font-size:1.1875rem}
+.note{color:var(--muted);font-size:1rem}
+.typed{color:var(--carbon)}
+.error{background:var(--pink);padding:.9rem 1.1rem;font-weight:600}
+textarea,input{font:inherit;color:var(--carbon);background:transparent;border:0;border-radius:0;inline-size:100%}
+textarea{field-sizing:content;min-block-size:7.4rem;resize:vertical;padding:0;font-size:1.25rem;line-height:2.25rem;
+  background:repeating-linear-gradient(transparent 0 calc(2.25rem - 1px),#b9c0da calc(2.25rem - 1px) 2.25rem) local}
+input[type=date]{inline-size:auto;min-inline-size:12rem;min-block-size:2.75rem;justify-self:start;padding:.5rem 0;border-block-end:2px solid var(--ink)}
+button{font:inherit;font-weight:800;font-size:1.1875rem;color:var(--white);background:var(--carbon);border:0;padding:.85rem 1.6rem;min-block-size:3rem;justify-self:start;cursor:pointer}
+button:hover{background:var(--carbon-deep)}
+button:disabled{background:var(--muted);cursor:default}
+
+footer{border-block-start:1px solid #6573b8;padding-block:1.75rem 2.5rem}
+footer .wrap{display:grid;gap:.6rem 3rem}
+footer p{max-inline-size:62ch}
+
+@media (min-width:56rem){
+  .ask{grid-template:auto 1fr/minmax(0,5fr) minmax(0,6fr);gap:2rem 4.5rem}
+  .pad{grid-area:1/2/span 2/3}
+  .examples{order:0}
+  footer .wrap{grid-template-columns:1fr 1fr}
+}

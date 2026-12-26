@@ -1,0 +1,22 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>{% block title %}Tinanggal ka ba sa trabaho?{% endblock %}</title>
+<meta name="description" content="Write what happened, in English or Taglish, and see what the Philippine Labor Code says about dismissal.">
+<link rel="preload" href="/static/fonts/besley-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="/static/page.css">
+</head>
+<body>
+<main class="wrap">
+{% block main %}{% endblock %}
+</main>
+<footer>
+<div class="wrap">
+<p>{{ disclaimer }}</p>
+<p>Covers dismissals from {{ coverage_start | long_date }}. Laws last checked {{ checked_on | long_date }}.</p>
+</div>
+</footer>
+</body>
+</html>

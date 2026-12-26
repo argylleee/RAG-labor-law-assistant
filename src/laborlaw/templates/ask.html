@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block main %}
+<div class="ask">
+  <div class="intro">
+    <h1 lang="fil">Tinanggal ka ba sa trabaho?</h1>
+    <p>Write what happened, in English or Taglish. See what the Labor Code says about it, word for word.</p>
+  </div>
+  <div class="pad">
+    <form method="post" action="/">
+      <div class="field">
+        <label for="question">What happened?</label>
+        {# On one line: spaces inside a textarea become part of the question. #}
+        <textarea id="question" name="question" required maxlength="{{ max_chars }}" spellcheck="false" aria-describedby="note">{{ question }}</textarea>
+        <p class="note" id="note">Please leave out names and company names. This service uses AI to write the answer, and AI can make mistakes. To do this, your question is sent to another company's AI. We do not save your question.</p>
+      </div>
+      <div class="field">
+        <label for="event_date">Last day of work, if you know it</label>
+        <input id="event_date" name="event_date" type="date" min="{{ coverage_start }}" max="{{ today }}" value="{{ event_date }}">
+      </div>
+      <button type="submit">Check the law</button>
+    </form>
+  </div>
+  <ul class="examples" aria-label="Example questions">
+    {% for example in examples %}
+    <li><a href="/?example={{ loop.index }}">{{ example }}</a></li>
+    {% endfor %}
+  </ul>
+</div>
+{% endblock %}
